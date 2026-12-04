@@ -1,0 +1,4568 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>食堂采购工作台 · 公开演示</title>
+<style>
+  :root {
+    --navy-950: #0f172a;
+    --navy-900: #1e293b;
+    --brand-blue: #1d4ed8;
+    --brand-blue-light: #eff6ff;
+    --cdw-green: #18b566;
+    --cdw-green-dark: #0f9d58;
+    --cdw-green-light: #eafaf1;
+    --price-red: #ee2c2c;
+    --slate-50: #f8fafc;
+    --slate-100: #f1f5f9;
+    --slate-200: #e2e8f0;
+    --slate-300: #cbd5e1;
+    --slate-500: #64748b;
+    --slate-700: #334155;
+    --slate-900: #0f172a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+    background: #eef2f6;
+    color: var(--slate-900);
+    font-size: 13px;
+    line-height: 1.5;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  button, select, input { font-family: inherit; }
+  button { cursor: pointer; border: none; background: none; }
+
+  /* ===== Top Demo Presentation Bar ===== */
+  .demo-topbar {
+    background: var(--navy-950);
+    color: #fff;
+    padding: 9px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    position: sticky;
+    top: 0;
+    z-index: 120;
+  }
+  .demo-brand { display: flex; align-items: center; gap: 10px; }
+  .demo-badge {
+    background: linear-gradient(135deg, #18b566, #059669);
+    color: #fff;
+    font-weight: 700;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 5px;
+  }
+  .demo-title { font-size: 14.5px; font-weight: 700; }
+  .demo-subtitle { font-size: 11px; color: #94a3b8; }
+  .mode-Segment {
+    display: inline-flex;
+    background: rgba(255,255,255,0.09);
+    padding: 3px;
+    border-radius: 8px;
+    gap: 3px;
+  }
+  .mode-btn {
+    color: #cbd5e1;
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+  .mode-btn.active { background: #fff; color: var(--navy-950); }
+  .top-actions { display: flex; align-items: center; gap: 8px; }
+  .btn-guide-toggle {
+    background: rgba(245, 158, 11, 0.18);
+    color: #fcd34d;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    padding: 5px 11px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .btn-reset {
+    background: rgba(255,255,255,0.1);
+    color: #e2e8f0;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+  }
+
+  /* ===== 5-Step Guided Pitch Bar ===== */
+  .pitch-strip {
+    background: linear-gradient(90deg, #1e293b, #0f172a);
+    color: #f8fafc;
+    padding: 9px 18px;
+    border-bottom: 1px solid #334155;
+  }
+  .pitch-strip.hidden { display: none; }
+  .pitch-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .pitch-card {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 8px;
+    padding: 7px 10px;
+    color: #e2e8f0;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .pitch-card:hover { background: rgba(255,255,255,0.11); }
+  .pitch-card.active {
+    background: rgba(24, 181, 102, 0.18);
+    border-color: #18b566;
+    box-shadow: 0 0 0 1px rgba(24, 181, 102, 0.35);
+  }
+  .pitch-step-num {
+    font-size: 11px;
+    font-weight: 700;
+    color: #34d399;
+    margin-bottom: 2px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .pitch-step-title { font-size: 12.5px; font-weight: 700; color: #fff; margin-bottom: 2px; }
+  .pitch-step-desc { font-size: 11px; color: #94a3b8; line-height: 1.3; }
+  .pitch-talking-point {
+    margin-top: 7px;
+    padding: 6px 12px;
+    background: rgba(59, 130, 246, 0.15);
+    border-left: 3px solid #60a5fa;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #e0f2fe;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  /* ===== Main Stage ===== */
+  .stage {
+    flex: 1;
+    display: flex;
+    gap: 16px;
+    padding: 14px 16px;
+    align-items: flex-start;
+    max-width: 1740px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .stage.mode-mp-only .web-shell { display: none; }
+  .stage.mode-mp-only { justify-content: center; }
+  .stage.mode-web-only .mp-column { display: none; }
+
+  /* ===== Left Column: WeChat Mini-Program Simulator ===== */
+  .mp-column {
+    width: 376px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    position: sticky;
+    top: 60px;
+  }
+  .mp-role-switcher-card {
+    background: #fff;
+    border: 1px solid var(--slate-200);
+    border-radius: 12px;
+    padding: 9px 11px;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.05);
+  }
+  .mp-role-label {
+    font-size: 11.5px;
+    color: var(--slate-500);
+    margin-bottom: 5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .mp-role-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    background: var(--slate-100);
+    padding: 3px;
+    border-radius: 8px;
+  }
+  .mp-role-tab {
+    padding: 5px 4px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--slate-700);
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .mp-role-tab.active {
+    background: var(--cdw-green);
+    color: #fff;
+    box-shadow: 0 1px 3px rgba(24,181,102,0.35);
+  }
+  .mp-identity-bar {
+    margin-top: 7px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .mp-identity-bar select {
+    flex: 1;
+    padding: 4px 7px;
+    border-radius: 6px;
+    border: 1px solid var(--slate-300);
+    background: var(--slate-50);
+    font-size: 11.5px;
+    color: var(--slate-900);
+    font-weight: 600;
+  }
+
+  /* ===== Realistic iPhone Frame & Caidawang Style Screen ===== */
+  .phone-frame {
+    background: #111827;
+    border-radius: 38px;
+    padding: 10px;
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.24);
+    border: 2px solid #334155;
+  }
+  .phone-screen {
+    background: #ffffff;
+    border-radius: 29px;
+    height: 726px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Dynamic Island Status Bar (matches screenshot 16:09 + island + 68 battery) */
+  .ios-statusbar {
+    background: #fff;
+    padding: 8px 16px 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #111;
+    flex-shrink: 0;
+  }
+  .dynamic-island {
+    width: 96px;
+    height: 23px;
+    background: #000;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    padding-left: 10px;
+  }
+  .island-mic {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #f59e0b;
+  }
+  .status-right {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+  }
+  .battery-pill {
+    background: #1f2937;
+    color: #fff;
+    font-size: 9.5px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  /* Caidawang Top Search + WeChat Capsule Inline Row */
+  .cdw-top-search-row {
+    background: #fff;
+    padding: 5px 10px 7px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+  }
+  .cdw-search-pill {
+    flex: 1;
+    height: 34px;
+    border: 1.5px solid #22c55e;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    padding: 2px 3px 2px 10px;
+    background: #fff;
+    min-width: 0;
+  }
+  .cdw-search-pill input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-size: 12px;
+    color: #111827;
+    background: transparent;
+    min-width: 0;
+    margin-left: 4px;
+  }
+  .cdw-search-pill input::placeholder { color: #9ca3af; }
+  .cdw-btn-search {
+    background: var(--cdw-green);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 600;
+    height: 26px;
+    padding: 0 11px;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+  .cdw-btn-history {
+    border: 1px solid #22c55e;
+    color: var(--cdw-green);
+    background: #fff;
+    font-size: 11.5px;
+    font-weight: 600;
+    height: 26px;
+    padding: 0 9px;
+    border-radius: 999px;
+    margin-left: 3px;
+    flex-shrink: 0;
+  }
+  .cdw-btn-history.active {
+    background: var(--cdw-green-light);
+  }
+  .wx-capsule {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid #e5e7eb;
+    border-radius: 999px;
+    height: 30px;
+    padding: 0 9px;
+    gap: 7px;
+    font-size: 11px;
+    color: #111;
+    background: #fff;
+    flex-shrink: 0;
+  }
+  .wx-capsule-div { width: 1px; height: 12px; background: #e5e7eb; }
+
+  /* Non-canteen standard navbar */
+  .wx-std-navbar {
+    background: #fff;
+    padding: 6px 12px 9px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #f1f5f9;
+    flex-shrink: 0;
+  }
+  .wx-nav-title { font-size: 15px; font-weight: 700; color: #111; }
+
+  /* Level-1 Horizontal Illustrated Category Strip + Sticky "展开 ▼" */
+  .cdw-l1-wrap {
+    position: relative;
+    background: #fff;
+    border-bottom: 1px solid #f0f1f5;
+    flex-shrink: 0;
+  }
+  .cdw-l1-scroll {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 4px 34px 7px 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .cdw-l1-scroll::-webkit-scrollbar { display: none; }
+  .cdw-l1-item {
+    width: 52px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+    position: relative;
+  }
+  .cdw-l1-icon-ring {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s;
+    border: 2px solid transparent;
+  }
+  .cdw-l1-item.active .cdw-l1-icon-ring {
+    border-color: var(--cdw-green);
+    transform: scale(1.04);
+  }
+  .cdw-l1-label {
+    font-size: 11px;
+    color: #374151;
+    white-space: nowrap;
+    font-weight: 500;
+  }
+  .cdw-l1-item.active .cdw-l1-label {
+    color: var(--cdw-green);
+    font-weight: 700;
+  }
+  .cdw-expand-tab {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 30px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.88), #ffffff 30%);
+    box-shadow: -3px 0 8px rgba(0,0,0,0.05);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: #374151;
+    line-height: 1.15;
+    font-weight: 500;
+    z-index: 5;
+  }
+
+  /* Screenshot 2: "全部分类" Expanded Popup Drawer */
+  .cdw-allcat-backdrop {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 76px;
+    bottom: 54px;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+  }
+  .cdw-allcat-sheet {
+    background: #fff;
+    border-radius: 0 0 16px 16px;
+    padding: 10px 12px 10px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.16);
+  }
+  .cdw-allcat-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 10px;
+    padding-left: 2px;
+  }
+  .cdw-allcat-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px 4px;
+    justify-items: center;
+  }
+  .cdw-collapse-btn {
+    width: 100%;
+    text-align: center;
+    padding: 11px 0 2px;
+    font-size: 12px;
+    color: #6b7280;
+    font-weight: 500;
+  }
+
+  /* Level-2 Left Subcategory Rail + Right Dish List */
+  .mp-body {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: #f5f6f8;
+  }
+  .cdw-main-split {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+    min-height: 0;
+    background: #fff;
+  }
+  .cdw-l2-rail {
+    width: 78px;
+    background: #f6f7f8;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+  .cdw-l2-rail::-webkit-scrollbar { display: none; }
+  .cdw-l2-btn {
+    width: 100%;
+    text-align: left;
+    padding: 14px 6px 14px 11px;
+    font-size: 12.5px;
+    color: #374151;
+    position: relative;
+    background: transparent;
+    transition: all 0.12s;
+  }
+  .cdw-l2-btn.active {
+    background: #fff;
+    color: var(--cdw-green);
+    font-weight: 700;
+  }
+  .cdw-l2-btn.active::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 15px;
+    background: var(--cdw-green);
+    border-radius: 2px;
+  }
+  .cdw-l2-dot {
+    position: absolute;
+    top: 6px;
+    right: 5px;
+    background: #ef4444;
+    color: #fff;
+    font-size: 9.5px;
+    font-weight: 700;
+    min-width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 3px;
+  }
+
+  /* Right Product Rows (Round Plate + 历史价格 + Red Price + Rounded-Square Green +) */
+  .cdw-sku-scroll {
+    flex: 1;
+    background: #fff;
+    overflow-y: auto;
+    padding: 2px 11px 14px 10px;
+  }
+  .cdw-sku-row {
+    display: flex;
+    align-items: center;
+    padding: 11px 0;
+    border-bottom: 1px solid #f2f3f5;
+    gap: 10px;
+  }
+  .cdw-plate-col {
+    width: 64px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .cdw-plate-img {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffffff, #f1f5f9);
+    border: 1.5px solid #e5e7eb;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .cdw-hist-link {
+    font-size: 11px;
+    color: var(--cdw-green);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .cdw-hist-link:hover { text-decoration: underline; }
+  .cdw-sku-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 56px;
+  }
+  .cdw-sku-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #111827;
+    line-height: 1.25;
+  }
+  .cdw-sku-tags {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    margin-top: 3px;
+    flex-wrap: wrap;
+  }
+  .cdw-mini-tag {
+    font-size: 10px;
+    padding: 0 5px;
+    border-radius: 3px;
+    background: #ecfdf5;
+    color: #059669;
+    border: 1px solid #a7f3d0;
+  }
+  .cdw-price-line {
+    margin-top: 8px;
+    display: flex;
+    align-items: baseline;
+    gap: 2px;
+  }
+  .cdw-yen { color: var(--price-red); font-size: 12px; font-weight: 700; }
+  .cdw-price-num { color: var(--price-red); font-size: 18px; font-weight: 800; letter-spacing: -0.3px; }
+  .cdw-unit-txt { color: #9ca3af; font-size: 11.5px; margin-left: 1px; white-space: nowrap; }
+
+  /* Rounded-Square Green Plus & Stepper (matches Caidawang screenshot!) */
+  .cdw-plus-sq {
+    width: 31px;
+    height: 31px;
+    border-radius: 8px;
+    background: var(--cdw-green);
+    color: #fff;
+    font-size: 21px;
+    line-height: 1;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(24, 181, 102, 0.28);
+    flex-shrink: 0;
+  }
+  .cdw-plus-sq:active { transform: scale(0.94); }
+  .cdw-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+  .cdw-minus-sq {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    border: 1.5px solid #cbd5e1;
+    background: #fff;
+    color: #374155;
+    font-size: 16px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .cdw-qty-input {
+    width: 32px;
+    text-align: center;
+    font-size: 13.5px;
+    font-weight: 700;
+    border: 1px solid #e5e7eb;
+    border-radius: 5px;
+    padding: 2px 0;
+  }
+
+  /* Caidawang 5-Tab Bottom Bar */
+  .mp-tabbar {
+    background: #fff;
+    border-top: 1px solid #eceef2;
+    display: flex;
+    height: 55px;
+    flex-shrink: 0;
+    padding-bottom: 2px;
+    z-index: 45;
+  }
+  .mp-tabbar-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 10.5px;
+    color: #6b7280;
+    gap: 2px;
+    position: relative;
+  }
+  .mp-tabbar-item.active {
+    color: var(--cdw-green);
+    font-weight: 700;
+  }
+  .cdw-clover-circle {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: -3px;
+  }
+  .mp-tabbar-item.active .cdw-clover-circle {
+    background: var(--cdw-green);
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(24,181,102,0.35);
+  }
+  .tab-red-badge {
+    position: absolute;
+    top: 2px;
+    right: 12px;
+    background: #ef4444;
+    color: #fff;
+    font-size: 9.5px;
+    font-weight: 800;
+    min-width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+  }
+
+  /* Generic MP Cards for Cart / QuickOrder / Supplier / Boss */
+  .mp-section-pad { padding: 10px; display: flex; flex-direction: column; gap: 9px; }
+  .mp-card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 10px 11px;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+  }
+  .mp-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px dashed #e5e7eb;
+  }
+
+  /* ===== Right Column: HQ Web Admin Shell ===== */
+  .web-shell {
+    flex: 1;
+    min-width: 0;
+    background: #fff;
+    border-radius: 14px;
+    border: 1px solid var(--slate-200);
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    display: flex;
+    min-height: 816px;
+    overflow: hidden;
+  }
+  .web-sidebar {
+    width: 192px;
+    background: var(--navy-900);
+    color: #cbd5e1;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .web-logo-area {
+    padding: 16px 14px 13px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .web-logo-title { color: #fff; font-size: 14px; font-weight: 700; }
+  .web-logo-sub { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+  .web-nav-list { padding: 10px 8px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .web-nav-btn {
+    width: 100%;
+    text-align: left;
+    padding: 9px 10px;
+    border-radius: 8px;
+    color: #cbd5e1;
+    font-size: 12px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.14s;
+  }
+  .web-nav-btn:hover { background: rgba(255,255,255,0.07); color: #fff; }
+  .web-nav-btn.active { background: var(--brand-blue); color: #fff; font-weight: 700; }
+  .nav-pill {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-left: 4px;
+  }
+  .nav-pill.red { background: #ef4444; color: #fff; }
+  .nav-pill.amber { background: #f59e0b; color: #111; }
+  .nav-pill.green { background: #10b981; color: #fff; }
+  .web-sidebar-footer {
+    padding: 11px 13px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    font-size: 11px;
+    color: #94a3b8;
+    line-height: 1.45;
+  }
+
+  .web-main { flex: 1; min-width: 0; background: var(--slate-50); display: flex; flex-direction: column; }
+  .web-header {
+    background: #fff;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--slate-200);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .web-page-title { font-size: 16px; font-weight: 700; color: var(--slate-900); }
+  .web-page-desc { font-size: 12px; color: var(--slate-500); margin-top: 1px; }
+  .web-content { padding: 16px 20px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .kpi-card { background: #fff; border: 1px solid var(--slate-200); border-radius: 10px; padding: 12px 14px; }
+  .kpi-label { font-size: 12px; color: var(--slate-500); }
+  .kpi-val { font-size: 22px; font-weight: 800; margin-top: 3px; color: var(--slate-900); }
+  .kpi-sub { font-size: 11px; color: var(--slate-500); margin-top: 2px; }
+
+  .alert-bar {
+    padding: 10px 14px;
+    border-radius: 9px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-size: 12.5px;
+  }
+  .alert-bar.danger { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+  .alert-bar.success { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+  .alert-bar.info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+
+  .panel-card { background: #fff; border: 1px solid var(--slate-200); border-radius: 10px; overflow: hidden; }
+  .panel-toolbar {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--slate-200);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: #fff;
+  }
+  .filter-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    transition: all 0.14s;
+  }
+  .btn-primary { background: var(--brand-blue); color: #fff; }
+  .btn-primary:hover { background: #1e40af; }
+  .btn-wx { background: var(--cdw-green); color: #fff; }
+  .btn-wx:hover { background: var(--cdw-green-dark); }
+  .btn-outline { background: #fff; border: 1px solid var(--slate-300); color: var(--slate-700); }
+  .btn-outline:hover { background: var(--slate-50); }
+  .btn-outline.active { background: var(--brand-blue-light); border-color: var(--brand-blue); color: var(--brand-blue); }
+  .btn-amber { background: #f59e0b; color: #fff; }
+  .btn-sm { padding: 4px 8px; font-size: 11.5px; }
+
+  .table-wrap { width: 100%; overflow-x: auto; }
+  table.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.data-table th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+    text-align: left;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--slate-200);
+    white-space: nowrap;
+  }
+  table.data-table td { padding: 9px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+  table.data-table tr:hover td { background: #f8fafc; }
+  table.data-table tr.row-hike td { background: #fff5f5; }
+  table.data-table tr.row-warn td { background: #fffbeb; }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .tag-red { background: #fee2e2; color: #b91c1c; }
+  .tag-amber { background: #fef3c7; color: #b45309; }
+  .tag-green { background: #d1fae5; color: #047857; }
+  .tag-blue { background: #dbeafe; color: #1d4ed8; }
+  .tag-gray { background: #f1f5f9; color: #475569; }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 300;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: #fff;
+    border-radius: 12px;
+    max-width: 760px;
+    width: 100%;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+    overflow: hidden;
+  }
+  .modal-header {
+    padding: 13px 18px;
+    border-bottom: 1px solid var(--slate-200);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+    font-size: 15px;
+  }
+  .modal-body { padding: 18px; overflow-y: auto; flex: 1; }
+  .modal-footer {
+    padding: 11px 18px;
+    border-top: 1px solid var(--slate-200);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    background: #f8fafc;
+  }
+
+  .cert-paper {
+    border: 2px solid #991b1b;
+    border-radius: 6px;
+    padding: 18px 20px;
+    background: #fffdf9;
+    position: relative;
+  }
+  .cert-title { text-align: center; color: #991b1b; font-size: 17px; font-weight: 800; margin-bottom: 4px; }
+  .cert-sub { text-align: center; font-size: 11.5px; color: #64748b; margin-bottom: 12px; }
+  .cert-stamp {
+    position: absolute;
+    right: 28px;
+    bottom: 24px;
+    width: 96px;
+    height: 96px;
+    border: 3px solid rgba(220, 38, 38, 0.72);
+    border-radius: 50%;
+    color: rgba(220, 38, 38, 0.78);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+    transform: rotate(-14deg);
+    text-align: center;
+    line-height: 1.25;
+  }
+
+  .print-sheet { border: 1px solid #334155; padding: 18px; background: #fff; color: #000; }
+  .print-sheet h2 { text-align: center; font-size: 17px; margin-bottom: 4px; }
+  .print-sheet table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+  .print-sheet th, .print-sheet td { border: 1px solid #333; padding: 6px 8px; text-align: left; }
+
+  .toast-container {
+    position: fixed;
+    bottom: 22px;
+    right: 22px;
+    z-index: 500;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .toast {
+    background: #0f172a;
+    color: #fff;
+    padding: 10px 15px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    border-left: 4px solid var(--cdw-green);
+    max-width: 390px;
+  }
+
+  @media (max-width: 920px) {
+    .stage { flex-direction: column; align-items: center; }
+    .mp-column { position: static; width: 100%; max-width: 400px; }
+    .web-shell { width: 100%; }
+    .pitch-steps { grid-template-columns: 1fr 1fr; }
+    .kpi-grid { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media print {
+    body { background: #fff; }
+    .demo-topbar, .pitch-strip, .stage, .toast-container, .modal-header, .modal-footer { display: none !important; }
+    .modal-backdrop { position: static !important; display: block !important; background: none !important; padding: 0 !important; }
+    .modal-box { box-shadow: none !important; max-width: 100% !important; max-height: none !important; border: none !important; }
+    .modal-body { padding: 0 !important; overflow: visible !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== TOP PRESENTATION CONTROL BAR ==================== -->
+<header class="demo-topbar">
+  <div class="demo-brand">
+    
+    <div>
+      <div class="demo-title">食堂采购工作台</div>
+      <div style="font-size:12px;color:#475569">公开 H5 演示 · 合成数据 · 不处理真实采购</div>
+      
+    </div>
+  </div>
+
+  <div class="mode-Segment">
+    <button class="mode-btn active" id="mode-split" onclick="setStageMode('split')">📱+🖥️ 双端并排</button>
+    <button class="mode-btn" id="mode-mp" onclick="setStageMode('mp')">📱 小程序</button>
+    <button class="mode-btn" id="mode-web" onclick="setStageMode('web')">🖥️ 总部后台</button>
+  </div>
+
+  <div class="top-actions">
+    
+    <button class="btn-reset" onclick="resetDemoState()">↺ 重置本页</button>
+  </div>
+</header>
+
+<!-- ==================== 5-STEP PITCH WALKTHROUGH BAR ==================== -->
+
+
+<!-- ==================== MAIN INTERACTIVE STAGE ==================== -->
+<main class="stage" id="main-stage">
+
+  <!-- LEFT: WECHAT MINI-PROGRAM SIMULATOR -->
+  <aside class="mp-column">
+    <div class="mp-role-switcher-card">
+      <div class="mp-role-label">
+        <span><strong>采购小程序</strong> · 在此切换示例角色</span>
+        <span class="tag tag-green">同页演示联动</span>
+      </div>
+      <div class="mp-role-tabs">
+        <button class="mp-role-tab active" id="role-btn-canteen" onclick="switchMpRole('canteen')">👩‍🍳 食堂主管</button>
+        <button class="mp-role-tab" id="role-btn-supplier" onclick="switchMpRole('supplier')">🚚 供应商端</button>
+        
+      </div>
+      <div class="mp-identity-bar" id="mp-identity-bar"></div>
+    </div>
+
+    <div class="phone-frame">
+      <div class="phone-screen" id="phone-screen">
+        <!-- Dynamic Island Status Bar -->
+        <div class="ios-statusbar">
+          <span>16:09</span>
+          <div class="dynamic-island"><span class="island-mic"></span></div>
+          <div class="status-right">
+            <span>•••</span>
+            <span>WiFi</span>
+            <span class="battery-pill">68</span>
+          </div>
+        </div>
+
+        <!-- Dynamic Top Header (Search+Capsule for Canteen Catalog, Standard Nav for others) -->
+        <div id="mp-top-header"></div>
+
+        <!-- Expanded All-Categories Popup Overlay (Screenshot 2) -->
+        <div id="mp-allcat-overlay"></div>
+
+        <!-- Main Scrollable Body -->
+        <div class="mp-body" id="mp-body"></div>
+
+        <!-- Bottom 5-Tab / Role TabBar -->
+        <div class="mp-tabbar" id="mp-tabbar"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- RIGHT: HQ WEB ADMIN PORTAL -->
+  <section class="web-shell">
+    <nav class="web-sidebar">
+      <div class="web-logo-area">
+        <div class="web-logo-title">🏢 自营供应链管理后台</div>
+        <div class="web-logo-sub">总部运营 · 审单分流 · 比价食安</div>
+      </div>
+      <div class="web-nav-list" id="web-nav-list"></div>
+      <div class="web-sidebar-footer">
+        <div>当前批次：演示批次</div>
+
+
+      </div>
+    </nav>
+
+    <div class="web-main">
+      <div class="web-header" id="web-header"></div>
+      <div class="web-content" id="web-content"></div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== UNIVERSAL MODAL ==================== -->
+<div class="modal-backdrop" id="modal-backdrop" onclick="if(event.target===this) closeModal()">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span id="modal-title">详情预览</span>
+      <button class="btn btn-outline btn-sm" onclick="closeModal()">✕ 关闭</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer" id="modal-footer"></div>
+  </div>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+/* =========================================================================
+   1. CUSTOM SVG ILLUSTRATIONS (CAIDAWANG CIRCULAR ICONS & DISH PLATES)
+   ========================================================================= */
+const L1_CATS = [
+  { id: "新鲜蔬果", bg: "#e8f8ee", subs: ["根茎类", "叶菜类", "茄果类", "菌菇类", "葱姜蒜"], svg: `<svg width="30" height="30" viewBox="0 0 36 36"><path d="M12 28c-4-2-6-9-3-16 3-5 8-3 9 2 2-6 8-7 10-1 2 6-1 13-6 15z" fill="#22c55e"/><path d="M16 29c0-7 2-13 5-17" stroke="#dcfce7" stroke-width="2" stroke-linecap="round"/><circle cx="24" cy="25" r="5.5" fill="#f43f5e"/><path d="M24 19.5l2-3" stroke="#16a34a" stroke-width="2" stroke-linecap="round"/></svg>` },
+  { id: "肉类", bg: "#ffeef0", subs: ["鲜猪肉类", "鲜牛肉类", "排骨碎肉"], svg: `<svg width="30" height="30" viewBox="0 0 36 36"><path d="M7 21c0-7 7-12 15-11 6 1 9 5 8 10-1 6-8 9-15 8-5-1-8-3-8-7z" fill="#dc2626"/><path d="M11 20c2-4 8-6 13-5 3 1 4 3 3 5-2 3-8 4-12 3" stroke="#fecdd3" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="24" cy="17" r="2.2" fill="#fff1f2"/></svg>` },
+  { id: "禽类", bg: "#fef3c7", subs: ["冰鲜整禽", "分割鲜禽"], svg: `<svg width="30" height="30" viewBox="0 0 36 36"><ellipse cx="18" cy="21" rx="10" ry="7.5" fill="#f5be8b"/><path d="M24 16c3-3 6-2 6 1s-3 5-6 4" fill="#eab380"/><circle cx="29" cy="15" r="2" fill="#fef3c7"/><path d="M10 19c-3-2-4 2-1 4" stroke="#d99b66" stroke-width="2.5" stroke-linecap="round"/></svg>` },
+  { id: "烧腊熟食", bg: "#ffedd5", subs: ["广式烧腊", "卤味熟食"], svg: `<svg width="30" height="30" viewBox="0 0 36 36"><ellipse cx="18" cy="22" rx="11" ry="6.5" fill="#c2410c"/><path d="M10 20c3-5 13-5 16 0" fill="#ea580c"/><path d="M13 18h2m4-1h2m3 1h2" stroke="#fed7aa" stroke-width="2" stroke-linecap="round"/></svg>` },
+  { id: "水产冻货", bg: "#e0f2fe", subs: ["冻禽副类", "冻猪牛排", "水产鱼柳"], svg: `<svg width="30" height="30" viewBox="0 0 36 36"><path d="M6 19c5-6 14-7 21-2l4-3-1 6 1 5-4-3c-7 5-16 4-21-3z" fill="#0284c7"/><path d="M10 23c4-3 11-3 15 0" stroke="#bae6fd" stroke-width="1.8" fill="none"/><circle cx="11" cy="18" r="1.5" fill="#fff"/></svg>` },
+  { id: "豆品蛋类", bg: "#fef9c3", subs: ["鲜豆制品", "鲜禽蛋类"], svg: `<svg width="30" height="30" viewBox="0 0 36 36"><rect x="8" y="13" width="12" height="13" rx="2" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/><ellipse cx="24" cy="22" rx="5" ry="6.5" fill="#f59e0b"/><ellipse cx="19" cy="24" rx="4.5" ry="5.5" fill="#fbbf24"/></svg>` },
+  { id: "米油杂粮", bg: "#fef3c7", subs: ["食堂大米", "餐饮桶油", "面粉杂粮"], svg: `<svg width="30" height="30" viewBox="0 0 36 36"><rect x="9" y="12" width="10" height="16" rx="3" fill="#f59e0b"/><rect x="12" y="8" width="4" height="4" rx="1" fill="#dc2626"/><path d="M19 25c0-4 4-7 9-7s5 3 5 7z" fill="#fff"/><path d="M18 25h14c-1 4-4 5-7 5s-6-1-7-5z" fill="#2563eb"/></svg>` },
+  { id: "调料干货", bg: "#ecfccb", subs: ["酱油醋汁", "干菌南北货", "粉盐糖料"], svg: `<svg width="30" height="30" viewBox="0 0 36 36"><path d="M12 10h5l2 5v13a2 2 0 01-2 2h-5a2 2 0 01-2-2V15z" fill="#451a03"/><rect x="13" y="7" width="3" height="3" fill="#dc2626"/><rect x="11" y="18" width="7" height="6" fill="#fef08a"/><circle cx="24" cy="23" r="5" fill="#78350f"/></svg>` },
+  { id: "厨房用品", bg: "#f1f5f9", subs: ["清洁劳保", "餐厨耗材"], svg: `<svg width="30" height="30" viewBox="0 0 36 36"><rect x="8" y="15" width="16" height="12" rx="2" fill="#64748b"/><path d="M6 16h20M13 12h6" stroke="#334155" stroke-width="2.2" stroke-linecap="round"/><path d="M27 10v17" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/></svg>` },
+  { id: "常购专区", bg: "#dcfce7", subs: ["高频必点"], svg: `<svg width="30" height="30" viewBox="0 0 36 36"><circle cx="18" cy="18" r="12" fill="#18b566"/><path d="M18 11l2.2 4.5 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#fff"/></svg>` }
+];
+
+function renderDishPlateSvg(kind) {
+  if(kind==="supplies") return '<span style="font-size:22px">📦</span>';
+  const art = {
+    potato_whole: `<ellipse cx="22" cy="29" rx="11" ry="7.5" fill="#d9a05b"/><ellipse cx="35" cy="28" rx="9.5" ry="7" fill="#cda059"/><ellipse cx="28" cy="21" rx="10" ry="6.8" fill="#e6b873"/><circle cx="25" cy="20" r="1" fill="#92622a"/><circle cx="33" cy="27" r="1" fill="#92622a"/>`,
+    potato_shred: `<g stroke="#facc15" stroke-width="2.1" stroke-linecap="round"><path d="M16 28l18-8M15 23l20 4M18 33l17-6M20 18l14 13M14 30l15 4M22 16l8 18"/></g><g stroke="#fef08a" stroke-width="1.6" stroke-linecap="round"><path d="M17 25l19-3M19 20l14 9M17 32l16-10"/></g>`,
+    potato_peeled: `<circle cx="21" cy="22" r="6" fill="#fde047"/><circle cx="33" cy="21" r="5.8" fill="#facc15"/><circle cx="19" cy="33" r="5.8" fill="#facc15"/><circle cx="31" cy="33" r="6.2" fill="#fde047"/><circle cx="26" cy="27" r="6" fill="#fef08a"/>`,
+    potato_slice: `<ellipse cx="22" cy="24" rx="8" ry="6" fill="#fde047" stroke="#eab308" stroke-width="1"/><ellipse cx="32" cy="25" rx="8" ry="6" fill="#fef08a" stroke="#eab308" stroke-width="1"/><ellipse cx="26" cy="32" rx="8.5" ry="6" fill="#fde047" stroke="#eab308" stroke-width="1"/>`,
+    potato_dice: `<rect x="17" y="18" width="7" height="7" rx="1.5" fill="#facc15"/><rect x="26" y="17" width="7" height="7" rx="1.5" fill="#fde047"/><rect x="21" y="26" width="7" height="7" rx="1.5" fill="#fef08a"/><rect x="30" y="26" width="7" height="7" rx="1.5" fill="#facc15"/><rect x="15" y="27" width="6.5" height="6.5" rx="1.5" fill="#fde047"/>`,
+    carrot: `<path d="M15 35l18-18c2-2 5 1 3 3L18 38c-2 1-4-1-3-3z" fill="#f97316"/><path d="M35 17l4-4m-3 5l5-1" stroke="#22c55e" stroke-width="2" stroke-linecap="round"/>`,
+    greens: `<path d="M18 37c-3-7-2-16 4-20 4-2 6 2 5 7 3-5 8-5 9 0 1 6-3 12-9 14z" fill="#16a34a"/><path d="M21 37c1-6 3-11 6-14M25 37c2-4 4-8 6-10" stroke="#bbf7d0" stroke-width="2.2" stroke-linecap="round"/>`,
+    tomato: `<circle cx="23" cy="28" r="9" fill="#ef4444"/><circle cx="34" cy="29" r="8" fill="#dc2626"/><path d="M21 19l2 2 3-2M32 21l2 2 2-2" stroke="#15803d" stroke-width="2" stroke-linecap="round"/>`,
+    wings: `<path d="M14 28c2-6 10-9 16-5 4 2 5 6 2 8-4 3-13 2-18-3z" fill="#f59e0b"/><path d="M19 34c4-5 12-6 17-2 3 2 2 6-2 7-5 2-12-1-15-5z" fill="#fbbf24"/>`,
+    pork_chop: `<path d="M14 26c1-6 9-9 17-7 6 1 8 6 6 10-2 5-10 7-17 5-5-1-7-4-6-8z" fill="#b91c1c"/><path d="M18 25c3-3 9-4 14-2" stroke="#fecaca" stroke-width="2.2" fill="none" stroke-linecap="round"/>`,
+    drumstick: `<ellipse cx="24" cy="25" rx="10" ry="6.5" transform="rotate(-25 24 25)" fill="#e09f5a"/><rect x="31" y="29" width="8" height="3.5" rx="1.5" transform="rotate(25 31 29)" fill="#fef3c7"/>`,
+    fish: `<ellipse cx="27" cy="27" rx="13" ry="6.5" transform="rotate(-15 27 27)" fill="#fda4af"/><path d="M18 29l17-4" stroke="#fff1f2" stroke-width="2" stroke-linecap="round"/>`,
+    pork: `<rect x="15" y="19" width="24" height="15" rx="4" fill="#dc2626"/><rect x="15" y="23" width="24" height="4" fill="#fecdd3"/><rect x="15" y="19" width="24" height="3" rx="1" fill="#fde68a"/>`,
+    chicken: `<ellipse cx="27" cy="28" rx="12" ry="8.5" fill="#fcd34d"/><circle cx="35" cy="22" r="4" fill="#fbbf24"/>`,
+    soy: `<rect x="21" y="14" width="12" height="24" rx="3" fill="#3b0764"/><rect x="24" y="10" width="6" height="4" fill="#dc2626"/><rect x="21" y="22" width="12" height="7" fill="#facc15"/>`,
+    mushroom: `<path d="M15 28c0-7 24-7 24 0z" fill="#78350f"/><rect x="24" y="28" width="6" height="8" rx="2" fill="#fde68a"/>`,
+    rice: `<rect x="17" y="14" width="20" height="25" rx="3" fill="#fef9c3" stroke="#eab308" stroke-width="1.5"/><circle cx="27" cy="26" r="5" fill="#16a34a"/>`,
+    oil: `<rect x="19" y="16" width="16" height="22" rx="4" fill="#f59e0b"/><rect x="24" y="11" width="6" height="5" fill="#dc2626"/><path d="M35 19c3 1 3 7 0 8" stroke="#d97706" stroke-width="2.5" fill="none"/>`,
+    tofu: `<rect x="15" y="18" width="13" height="13" rx="2" fill="#fffbeb" stroke="#d6d3d1" stroke-width="1.5"/><rect x="25" y="23" width="13" height="13" rx="2" fill="#fef3c7" stroke="#d6d3d1" stroke-width="1.5"/>`,
+    egg: `<ellipse cx="22" cy="28" rx="6.5" ry="8.5" fill="#f59e0b"/><ellipse cx="32" cy="29" rx="6.5" ry="8.5" fill="#fbbf24"/>`,
+    roast: `<ellipse cx="27" cy="27" rx="13" ry="8" fill="#b45309"/><path d="M17 25c5-4 15-4 20 0" stroke="#fef3c7" stroke-width="1.8" fill="none"/>`
+  };
+  return `<svg width="54" height="54" viewBox="0 0 54 54">${art[kind] || art.potato_whole}</svg>`;
+}
+
+/* =========================================================================
+   2. INITIAL STATE & BUSINESS DATA
+   ========================================================================= */
+
+
+function createInitialState() {
+  return {
+  "activePitchStep": 0,
+  "stageMode": "split",
+  "mpRole": "canteen",
+  "mpTab": "catalog",
+  "mpL1Cat": "新鲜蔬果",
+  "mpL2Cat": "根茎类",
+  "mpCatExpanded": false,
+  "mpHistoryFilter": false,
+  "mpSearchKeyword": "",
+  "currentCanteenId": "P03",
+  "currentSupplierId": "S01",
+  "mpSupplierViewMode": "summary",
+  "cart": {
+    "SKU_P1": 13,
+    "SKU01": 3,
+    "SKU05": 2,
+    "SKU11": 12
+  },
+  "config": {
+    "showPriceToCanteen": true,
+    "simulateAfterCutoff": false
+  },
+  "webTab": "audit",
+  "auditFilter": "all",
+  "dispatchSupplierFilter": "ALL",
+  "dispatchViewType": "bySite",
+  "pricingOnlyHike": false,
+  "certFilter": "all",
+  "suppliers": [
+    {
+      "id": "S07",
+      "name": "示例厨房用品供货商",
+      "cat": "厨房用品",
+      "contact": "演示角色（无联系方式）",
+      "mode": "按单配送"
+    },
+    {
+      "id": "S01",
+      "name": "示例水产冻货供货商",
+      "cat": "水产冻货",
+      "contact": "演示角色（无联系方式）",
+      "mode": "小程序在线接单+传证"
+    },
+    {
+      "id": "S02",
+      "name": "示例调料干货供货商",
+      "cat": "调料干货",
+      "contact": "演示角色（无联系方式）",
+      "mode": "小程序在线接单+传证"
+    },
+    {
+      "id": "S03",
+      "name": "示例米油杂粮供货商",
+      "cat": "米油杂粮",
+      "contact": "演示角色（无联系方式）",
+      "mode": "小程序+Excel双轨"
+    },
+    {
+      "id": "S04",
+      "name": "示例肉禽鲜品供货商",
+      "cat": "肉禽鲜品",
+      "contact": "演示角色（无联系方式）",
+      "mode": "小程序在线接单+传证"
+    },
+    {
+      "id": "S05",
+      "name": "示例新鲜蔬果供货商",
+      "cat": "新鲜蔬果",
+      "contact": "演示角色（无联系方式）",
+      "mode": "线下打印分拣单为主"
+    },
+    {
+      "id": "S06",
+      "name": "示例豆品蛋类供货商",
+      "cat": "豆品蛋类",
+      "contact": "演示角色（无联系方式）",
+      "mode": "线下打印分拣单+导表"
+    }
+  ],
+  "skus": [
+    {
+      "id": "EXT000",
+      "name": "上海青",
+      "l1": "新鲜蔬果",
+      "l2": "叶菜类",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S05",
+      "priceDec": 5,
+      "priceJanDraft": 5,
+      "priceOct": 4.65,
+      "priceNov": 5.2,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "greens"
+    },
+    {
+      "id": "EXT001",
+      "name": "生菜",
+      "l1": "新鲜蔬果",
+      "l2": "叶菜类",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S05",
+      "priceDec": 9.75,
+      "priceJanDraft": 9.75,
+      "priceOct": 9.4,
+      "priceNov": 9.95,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "greens"
+    },
+    {
+      "id": "EXT002",
+      "name": "长茄",
+      "l1": "新鲜蔬果",
+      "l2": "茄果类",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S05",
+      "priceDec": 14.5,
+      "priceJanDraft": 14.5,
+      "priceOct": 14.15,
+      "priceNov": 14.7,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "greens"
+    },
+    {
+      "id": "EXT003",
+      "name": "青椒",
+      "l1": "新鲜蔬果",
+      "l2": "茄果类",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S05",
+      "priceDec": 19.25,
+      "priceJanDraft": 19.25,
+      "priceOct": 18.9,
+      "priceNov": 19.45,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "greens"
+    },
+    {
+      "id": "EXT004",
+      "name": "金针菇",
+      "l1": "新鲜蔬果",
+      "l2": "菌菇类",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S05",
+      "priceDec": 24,
+      "priceJanDraft": 24,
+      "priceOct": 23.65,
+      "priceNov": 24.2,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "greens"
+    },
+    {
+      "id": "EXT005",
+      "name": "杏鲍菇",
+      "l1": "新鲜蔬果",
+      "l2": "菌菇类",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S05",
+      "priceDec": 6,
+      "priceJanDraft": 6,
+      "priceOct": 5.65,
+      "priceNov": 6.2,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "greens"
+    },
+    {
+      "id": "EXT006",
+      "name": "小葱",
+      "l1": "新鲜蔬果",
+      "l2": "葱姜蒜",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S05",
+      "priceDec": 10.75,
+      "priceJanDraft": 10.75,
+      "priceOct": 10.4,
+      "priceNov": 10.95,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "greens"
+    },
+    {
+      "id": "EXT007",
+      "name": "生姜",
+      "l1": "新鲜蔬果",
+      "l2": "葱姜蒜",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S05",
+      "priceDec": 15.5,
+      "priceJanDraft": 15.5,
+      "priceOct": 15.15,
+      "priceNov": 15.7,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "greens"
+    },
+    {
+      "id": "EXT008",
+      "name": "鲜猪里脊",
+      "l1": "肉类",
+      "l2": "鲜猪肉类",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S04",
+      "priceDec": 20.25,
+      "priceJanDraft": 20.25,
+      "priceOct": 19.9,
+      "priceNov": 20.45,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": false,
+      "art": "pork"
+    },
+    {
+      "id": "EXT009",
+      "name": "牛腱",
+      "l1": "肉类",
+      "l2": "鲜牛肉类",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S04",
+      "priceDec": 25,
+      "priceJanDraft": 25,
+      "priceOct": 24.65,
+      "priceNov": 25.2,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": false,
+      "art": "pork"
+    },
+    {
+      "id": "EXT010",
+      "name": "牛里脊",
+      "l1": "肉类",
+      "l2": "鲜牛肉类",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S04",
+      "priceDec": 7,
+      "priceJanDraft": 7,
+      "priceOct": 6.65,
+      "priceNov": 7.2,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": false,
+      "art": "pork"
+    },
+    {
+      "id": "EXT011",
+      "name": "猪肋排",
+      "l1": "肉类",
+      "l2": "排骨碎肉",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S04",
+      "priceDec": 11.75,
+      "priceJanDraft": 11.75,
+      "priceOct": 11.4,
+      "priceNov": 11.95,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": false,
+      "art": "pork"
+    },
+    {
+      "id": "EXT012",
+      "name": "猪肉末",
+      "l1": "肉类",
+      "l2": "排骨碎肉",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S04",
+      "priceDec": 16.5,
+      "priceJanDraft": 16.5,
+      "priceOct": 16.15,
+      "priceNov": 16.7,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": false,
+      "art": "pork"
+    },
+    {
+      "id": "EXT013",
+      "name": "猪脊骨",
+      "l1": "肉类",
+      "l2": "排骨碎肉",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S04",
+      "priceDec": 21.25,
+      "priceJanDraft": 21.25,
+      "priceOct": 20.9,
+      "priceNov": 21.45,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": false,
+      "art": "pork"
+    },
+    {
+      "id": "EXT014",
+      "name": "三黄鸡",
+      "l1": "禽类",
+      "l2": "冰鲜整禽",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S04",
+      "priceDec": 3.25,
+      "priceJanDraft": 3.25,
+      "priceOct": 2.9,
+      "priceNov": 3.45,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": false,
+      "art": "chicken"
+    },
+    {
+      "id": "EXT015",
+      "name": "光鸭",
+      "l1": "禽类",
+      "l2": "冰鲜整禽",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S04",
+      "priceDec": 8,
+      "priceJanDraft": 8,
+      "priceOct": 7.65,
+      "priceNov": 8.2,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": false,
+      "art": "chicken"
+    },
+    {
+      "id": "EXT016",
+      "name": "去骨鸡腿",
+      "l1": "禽类",
+      "l2": "分割鲜禽",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S04",
+      "priceDec": 12.75,
+      "priceJanDraft": 12.75,
+      "priceOct": 12.4,
+      "priceNov": 12.95,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": false,
+      "art": "chicken"
+    },
+    {
+      "id": "EXT017",
+      "name": "鸡胸肉",
+      "l1": "禽类",
+      "l2": "分割鲜禽",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S04",
+      "priceDec": 17.5,
+      "priceJanDraft": 17.5,
+      "priceOct": 17.15,
+      "priceNov": 17.7,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": false,
+      "art": "chicken"
+    },
+    {
+      "id": "EXT018",
+      "name": "鸭翅",
+      "l1": "禽类",
+      "l2": "分割鲜禽",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S04",
+      "priceDec": 22.25,
+      "priceJanDraft": 22.25,
+      "priceOct": 21.9,
+      "priceNov": 22.45,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": false,
+      "art": "chicken"
+    },
+    {
+      "id": "EXT019",
+      "name": "蜜汁叉烧",
+      "l1": "烧腊熟食",
+      "l2": "广式烧腊",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S04",
+      "priceDec": 4.25,
+      "priceJanDraft": 4.25,
+      "priceOct": 3.9,
+      "priceNov": 4.45,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": false,
+      "art": "roast"
+    },
+    {
+      "id": "EXT020",
+      "name": "脆皮烧肉",
+      "l1": "烧腊熟食",
+      "l2": "广式烧腊",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S04",
+      "priceDec": 9,
+      "priceJanDraft": 9,
+      "priceOct": 8.65,
+      "priceNov": 9.2,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": false,
+      "art": "roast"
+    },
+    {
+      "id": "EXT021",
+      "name": "卤牛腱",
+      "l1": "烧腊熟食",
+      "l2": "卤味熟食",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S04",
+      "priceDec": 13.75,
+      "priceJanDraft": 13.75,
+      "priceOct": 13.4,
+      "priceNov": 13.95,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": false,
+      "art": "roast"
+    },
+    {
+      "id": "EXT022",
+      "name": "卤猪耳",
+      "l1": "烧腊熟食",
+      "l2": "卤味熟食",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S04",
+      "priceDec": 18.5,
+      "priceJanDraft": 18.5,
+      "priceOct": 18.15,
+      "priceNov": 18.7,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": false,
+      "art": "roast"
+    },
+    {
+      "id": "EXT023",
+      "name": "卤鸭掌",
+      "l1": "烧腊熟食",
+      "l2": "卤味熟食",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S04",
+      "priceDec": 23.25,
+      "priceJanDraft": 23.25,
+      "priceOct": 22.9,
+      "priceNov": 23.45,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": false,
+      "art": "roast"
+    },
+    {
+      "id": "EXT024",
+      "name": "冻鸭腿",
+      "l1": "水产冻货",
+      "l2": "冻禽副类",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S01",
+      "priceDec": 5.25,
+      "priceJanDraft": 5.25,
+      "priceOct": 4.9,
+      "priceNov": 5.45,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": false,
+      "art": "fish"
+    },
+    {
+      "id": "EXT025",
+      "name": "牛肩排",
+      "l1": "水产冻货",
+      "l2": "冻猪牛排",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S01",
+      "priceDec": 10,
+      "priceJanDraft": 10,
+      "priceOct": 9.65,
+      "priceNov": 10.2,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": false,
+      "art": "fish"
+    },
+    {
+      "id": "EXT026",
+      "name": "冻猪颈扒",
+      "l1": "水产冻货",
+      "l2": "冻猪牛排",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S01",
+      "priceDec": 14.75,
+      "priceJanDraft": 14.75,
+      "priceOct": 14.4,
+      "priceNov": 14.95,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": false,
+      "art": "fish"
+    },
+    {
+      "id": "EXT027",
+      "name": "龙利鱼柳",
+      "l1": "水产冻货",
+      "l2": "水产鱼柳",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S01",
+      "priceDec": 19.5,
+      "priceJanDraft": 19.5,
+      "priceOct": 19.15,
+      "priceNov": 19.7,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": false,
+      "art": "fish"
+    },
+    {
+      "id": "EXT028",
+      "name": "鳕鱼柳",
+      "l1": "水产冻货",
+      "l2": "水产鱼柳",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S01",
+      "priceDec": 24.25,
+      "priceJanDraft": 24.25,
+      "priceOct": 23.9,
+      "priceNov": 24.45,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": false,
+      "art": "fish"
+    },
+    {
+      "id": "EXT029",
+      "name": "嫩豆腐",
+      "l1": "豆品蛋类",
+      "l2": "鲜豆制品",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S06",
+      "priceDec": 6.25,
+      "priceJanDraft": 6.25,
+      "priceOct": 5.9,
+      "priceNov": 6.45,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "tofu"
+    },
+    {
+      "id": "EXT030",
+      "name": "香干",
+      "l1": "豆品蛋类",
+      "l2": "鲜豆制品",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S06",
+      "priceDec": 11,
+      "priceJanDraft": 11,
+      "priceOct": 10.65,
+      "priceNov": 11.2,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "tofu"
+    },
+    {
+      "id": "EXT031",
+      "name": "白壳鸡蛋",
+      "l1": "豆品蛋类",
+      "l2": "鲜禽蛋类",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S06",
+      "priceDec": 15.75,
+      "priceJanDraft": 15.75,
+      "priceOct": 15.4,
+      "priceNov": 15.95,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "tofu"
+    },
+    {
+      "id": "EXT032",
+      "name": "鲜鸭蛋",
+      "l1": "豆品蛋类",
+      "l2": "鲜禽蛋类",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S06",
+      "priceDec": 20.5,
+      "priceJanDraft": 20.5,
+      "priceOct": 20.15,
+      "priceNov": 20.7,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "tofu"
+    },
+    {
+      "id": "EXT033",
+      "name": "东北粳米",
+      "l1": "米油杂粮",
+      "l2": "食堂大米",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S03",
+      "priceDec": 25.25,
+      "priceJanDraft": 25.25,
+      "priceOct": 24.9,
+      "priceNov": 25.45,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "rice"
+    },
+    {
+      "id": "EXT034",
+      "name": "油粘米",
+      "l1": "米油杂粮",
+      "l2": "食堂大米",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S03",
+      "priceDec": 7.25,
+      "priceJanDraft": 7.25,
+      "priceOct": 6.9,
+      "priceNov": 7.45,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "rice"
+    },
+    {
+      "id": "EXT035",
+      "name": "菜籽油",
+      "l1": "米油杂粮",
+      "l2": "餐饮桶油",
+      "unit": "桶",
+      "spec": "5L/桶",
+      "unitLabel": "/桶",
+      "supplierId": "S03",
+      "priceDec": 50,
+      "priceJanDraft": 50,
+      "priceOct": 49.65,
+      "priceNov": 50.2,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "rice"
+    },
+    {
+      "id": "EXT036",
+      "name": "玉米油",
+      "l1": "米油杂粮",
+      "l2": "餐饮桶油",
+      "unit": "桶",
+      "spec": "5L/桶",
+      "unitLabel": "/桶",
+      "supplierId": "S03",
+      "priceDec": 54.75,
+      "priceJanDraft": 54.75,
+      "priceOct": 54.4,
+      "priceNov": 54.95,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "rice"
+    },
+    {
+      "id": "EXT037",
+      "name": "中筋面粉",
+      "l1": "米油杂粮",
+      "l2": "面粉杂粮",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S03",
+      "priceDec": 21.5,
+      "priceJanDraft": 21.5,
+      "priceOct": 21.15,
+      "priceNov": 21.7,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "rice"
+    },
+    {
+      "id": "EXT038",
+      "name": "小米",
+      "l1": "米油杂粮",
+      "l2": "面粉杂粮",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S03",
+      "priceDec": 3.5,
+      "priceJanDraft": 3.5,
+      "priceOct": 3.15,
+      "priceNov": 3.7,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "rice"
+    },
+    {
+      "id": "EXT039",
+      "name": "玉米糁",
+      "l1": "米油杂粮",
+      "l2": "面粉杂粮",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S03",
+      "priceDec": 8.25,
+      "priceJanDraft": 8.25,
+      "priceOct": 7.9,
+      "priceNov": 8.45,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "rice"
+    },
+    {
+      "id": "EXT040",
+      "name": "老抽",
+      "l1": "调料干货",
+      "l2": "酱油醋汁",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S02",
+      "priceDec": 13,
+      "priceJanDraft": 13,
+      "priceOct": 12.65,
+      "priceNov": 13.2,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "soy"
+    },
+    {
+      "id": "EXT041",
+      "name": "陈醋",
+      "l1": "调料干货",
+      "l2": "酱油醋汁",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S02",
+      "priceDec": 17.75,
+      "priceJanDraft": 17.75,
+      "priceOct": 17.4,
+      "priceNov": 17.95,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "soy"
+    },
+    {
+      "id": "EXT042",
+      "name": "干木耳",
+      "l1": "调料干货",
+      "l2": "干菌南北货",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S02",
+      "priceDec": 22.5,
+      "priceJanDraft": 22.5,
+      "priceOct": 22.15,
+      "priceNov": 22.7,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "soy"
+    },
+    {
+      "id": "EXT043",
+      "name": "干茶树菇",
+      "l1": "调料干货",
+      "l2": "干菌南北货",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S02",
+      "priceDec": 4.5,
+      "priceJanDraft": 4.5,
+      "priceOct": 4.15,
+      "priceNov": 4.7,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "soy"
+    },
+    {
+      "id": "EXT044",
+      "name": "食用盐",
+      "l1": "调料干货",
+      "l2": "粉盐糖料",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S02",
+      "priceDec": 9.25,
+      "priceJanDraft": 9.25,
+      "priceOct": 8.9,
+      "priceNov": 9.45,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "soy"
+    },
+    {
+      "id": "EXT045",
+      "name": "白砂糖",
+      "l1": "调料干货",
+      "l2": "粉盐糖料",
+      "unit": "斤",
+      "spec": "按斤采购",
+      "unitLabel": "/斤",
+      "supplierId": "S02",
+      "priceDec": 14,
+      "priceJanDraft": 14,
+      "priceOct": 13.65,
+      "priceNov": 14.2,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "soy"
+    },
+    {
+      "id": "EXT046",
+      "name": "丁腈手套",
+      "l1": "厨房用品",
+      "l2": "清洁劳保",
+      "unit": "盒",
+      "spec": "按盒采购",
+      "unitLabel": "/盒",
+      "supplierId": "S07",
+      "priceDec": 18.75,
+      "priceJanDraft": 18.75,
+      "priceOct": 18.4,
+      "priceNov": 18.95,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "supplies"
+    },
+    {
+      "id": "EXT047",
+      "name": "洗洁精",
+      "l1": "厨房用品",
+      "l2": "清洁劳保",
+      "unit": "桶",
+      "spec": "按桶采购",
+      "unitLabel": "/桶",
+      "supplierId": "S07",
+      "priceDec": 61.5,
+      "priceJanDraft": 61.5,
+      "priceOct": 61.15,
+      "priceNov": 61.7,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "supplies"
+    },
+    {
+      "id": "EXT048",
+      "name": "百洁布",
+      "l1": "厨房用品",
+      "l2": "清洁劳保",
+      "unit": "包",
+      "spec": "按包采购",
+      "unitLabel": "/包",
+      "supplierId": "S07",
+      "priceDec": 5.5,
+      "priceJanDraft": 5.5,
+      "priceOct": 5.15,
+      "priceNov": 5.7,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "supplies"
+    },
+    {
+      "id": "EXT049",
+      "name": "保鲜膜",
+      "l1": "厨房用品",
+      "l2": "餐厨耗材",
+      "unit": "卷",
+      "spec": "按卷采购",
+      "unitLabel": "/卷",
+      "supplierId": "S07",
+      "priceDec": 10.25,
+      "priceJanDraft": 10.25,
+      "priceOct": 9.9,
+      "priceNov": 10.45,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "supplies"
+    },
+    {
+      "id": "EXT050",
+      "name": "食品袋",
+      "l1": "厨房用品",
+      "l2": "餐厨耗材",
+      "unit": "包",
+      "spec": "按包采购",
+      "unitLabel": "/包",
+      "supplierId": "S07",
+      "priceDec": 15,
+      "priceJanDraft": 15,
+      "priceOct": 14.65,
+      "priceNov": 15.2,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "supplies"
+    },
+    {
+      "id": "EXT051",
+      "name": "烘焙纸",
+      "l1": "厨房用品",
+      "l2": "餐厨耗材",
+      "unit": "盒",
+      "spec": "按盒采购",
+      "unitLabel": "/盒",
+      "supplierId": "S07",
+      "priceDec": 19.75,
+      "priceJanDraft": 19.75,
+      "priceOct": 19.4,
+      "priceNov": 19.95,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "supplies"
+    },
+    {
+      "id": "SKU_P1",
+      "name": "土豆",
+      "l1": "新鲜蔬果",
+      "l2": "根茎类",
+      "spec": "黄心大果去泥",
+      "unit": "斤",
+      "unitLabel": "/普/斤",
+      "supplierId": "S05",
+      "priceDec": 24.5,
+      "priceJanDraft": 24.5,
+      "priceOct": 24.15,
+      "priceNov": 24.7,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": true,
+      "art": "potato_whole"
+    },
+    {
+      "id": "SKU_P2",
+      "name": "土豆丝",
+      "l1": "新鲜蔬果",
+      "l2": "根茎类",
+      "spec": "净菜鲜切丝",
+      "unit": "斤",
+      "unitLabel": "/斤",
+      "supplierId": "S05",
+      "priceDec": 6.5,
+      "priceJanDraft": 6.5,
+      "priceOct": 6.15,
+      "priceNov": 6.7,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": true,
+      "art": "potato_shred"
+    },
+    {
+      "id": "SKU_P3",
+      "name": "去皮土豆",
+      "l1": "新鲜蔬果",
+      "l2": "根茎类",
+      "spec": "净菜真空保鲜",
+      "unit": "斤",
+      "unitLabel": "/斤",
+      "supplierId": "S05",
+      "priceDec": 11.25,
+      "priceJanDraft": 11.25,
+      "priceOct": 10.9,
+      "priceNov": 11.45,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": true,
+      "art": "potato_peeled"
+    },
+    {
+      "id": "SKU_P4",
+      "name": "土豆片",
+      "l1": "新鲜蔬果",
+      "l2": "根茎类",
+      "spec": "净菜鲜切片",
+      "unit": "斤",
+      "unitLabel": "/斤",
+      "supplierId": "S05",
+      "priceDec": 16,
+      "priceJanDraft": 16,
+      "priceOct": 15.65,
+      "priceNov": 16.2,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "potato_slice"
+    },
+    {
+      "id": "SKU_P5",
+      "name": "土豆丁",
+      "l1": "新鲜蔬果",
+      "l2": "根茎类",
+      "spec": "1.5cm方丁",
+      "unit": "斤",
+      "unitLabel": "/斤",
+      "supplierId": "S05",
+      "priceDec": 20.75,
+      "priceJanDraft": 20.75,
+      "priceOct": 20.4,
+      "priceNov": 20.95,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "potato_dice"
+    },
+    {
+      "id": "SKU_P6",
+      "name": "荷兰土豆",
+      "l1": "新鲜蔬果",
+      "l2": "根茎类",
+      "spec": "精选一级粉糯",
+      "unit": "斤",
+      "unitLabel": "/斤",
+      "supplierId": "S05",
+      "priceDec": 25.5,
+      "priceJanDraft": 25.5,
+      "priceOct": 25.15,
+      "priceNov": 25.7,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "potato_whole"
+    },
+    {
+      "id": "SKU_C1",
+      "name": "红心胡萝卜",
+      "l1": "新鲜蔬果",
+      "l2": "根茎类",
+      "spec": "去泥精选",
+      "unit": "斤",
+      "unitLabel": "/斤",
+      "supplierId": "S05",
+      "priceDec": 7.5,
+      "priceJanDraft": 7.5,
+      "priceOct": 7.15,
+      "priceNov": 7.7,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": true,
+      "art": "carrot"
+    },
+    {
+      "id": "SKU14",
+      "name": "本地宁夏菜心",
+      "l1": "新鲜蔬果",
+      "l2": "叶菜类",
+      "spec": "基地直采",
+      "unit": "斤",
+      "unitLabel": "/斤",
+      "supplierId": "S05",
+      "priceDec": 12.25,
+      "priceJanDraft": 10.75,
+      "priceOct": 11.9,
+      "priceNov": 12.45,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": true,
+      "art": "greens"
+    },
+    {
+      "id": "SKU16",
+      "name": "粉果西红柿",
+      "l1": "新鲜蔬果",
+      "l2": "茄果类",
+      "spec": "整筐散称",
+      "unit": "斤",
+      "unitLabel": "/斤",
+      "supplierId": "S05",
+      "priceDec": 17,
+      "priceJanDraft": 17,
+      "priceOct": 16.65,
+      "priceNov": 17.2,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": true,
+      "art": "tomato"
+    },
+    {
+      "id": "SKU_M1",
+      "name": "鲜香菇",
+      "l1": "新鲜蔬果",
+      "l2": "菌菇类",
+      "spec": "剪脚净装",
+      "unit": "斤",
+      "unitLabel": "/斤",
+      "supplierId": "S05",
+      "priceDec": 21.75,
+      "priceJanDraft": 21.75,
+      "priceOct": 21.4,
+      "priceNov": 21.95,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": false,
+      "art": "mushroom"
+    },
+    {
+      "id": "SKU_G1",
+      "name": "去皮蒜米",
+      "l1": "新鲜蔬果",
+      "l2": "葱姜蒜",
+      "spec": "净蒜仁",
+      "unit": "斤",
+      "unitLabel": "/斤",
+      "supplierId": "S05",
+      "priceDec": 3.75,
+      "priceJanDraft": 3.75,
+      "priceOct": 3.4,
+      "priceNov": 3.95,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": true,
+      "art": "potato_peeled"
+    },
+    {
+      "id": "SKU01",
+      "name": "冷冻鸡中翅（冻鸡翅）",
+      "l1": "水产冻货",
+      "l2": "冻禽副类",
+      "spec": "10kg/箱",
+      "unit": "箱",
+      "unitLabel": "/箱(10kg)",
+      "supplierId": "S01",
+      "priceDec": 80.5,
+      "priceJanDraft": 83,
+      "priceOct": 80.15,
+      "priceNov": 80.7,
+      "priceJanLocked": false,
+      "needCert": true,
+      "fav": true,
+      "art": "wings"
+    },
+    {
+      "id": "SKU03",
+      "name": "冷冻琵琶鸡腿",
+      "l1": "水产冻货",
+      "l2": "冻禽副类",
+      "spec": "10kg/箱",
+      "unit": "箱",
+      "unitLabel": "/箱(10kg)",
+      "supplierId": "S01",
+      "priceDec": 85.25,
+      "priceJanDraft": 83.75,
+      "priceOct": 84.9,
+      "priceNov": 85.45,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": true,
+      "art": "drumstick"
+    },
+    {
+      "id": "SKU02",
+      "name": "急冻猪扒（大排）",
+      "l1": "水产冻货",
+      "l2": "冻猪牛排",
+      "spec": "5kg/箱",
+      "unit": "箱",
+      "unitLabel": "/箱(5kg)",
+      "supplierId": "S01",
+      "priceDec": 90,
+      "priceJanDraft": 90,
+      "priceOct": 89.65,
+      "priceNov": 90.2,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": true,
+      "art": "pork_chop"
+    },
+    {
+      "id": "SKU04",
+      "name": "冷冻巴沙鱼柳",
+      "l1": "水产冻货",
+      "l2": "水产鱼柳",
+      "spec": "5kg/箱",
+      "unit": "箱",
+      "unitLabel": "/箱(5kg)",
+      "supplierId": "S01",
+      "priceDec": 94.75,
+      "priceJanDraft": 94.75,
+      "priceOct": 94.4,
+      "priceNov": 94.95,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": false,
+      "art": "fish"
+    },
+    {
+      "id": "SKU11",
+      "name": "鲜猪前腿肉",
+      "l1": "肉类",
+      "l2": "鲜猪肉类",
+      "spec": "当日屠宰散称",
+      "unit": "斤",
+      "unitLabel": "/普/斤",
+      "supplierId": "S04",
+      "priceDec": 4.75,
+      "priceJanDraft": 7.25,
+      "priceOct": 4.4,
+      "priceNov": 4.95,
+      "priceJanLocked": false,
+      "needCert": true,
+      "fav": true,
+      "art": "pork"
+    },
+    {
+      "id": "SKU12",
+      "name": "鲜猪五花肉",
+      "l1": "肉类",
+      "l2": "鲜猪肉类",
+      "spec": "去皮三层五花",
+      "unit": "斤",
+      "unitLabel": "/斤",
+      "supplierId": "S04",
+      "priceDec": 9.5,
+      "priceJanDraft": 9.5,
+      "priceOct": 9.15,
+      "priceNov": 9.7,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": true,
+      "art": "pork"
+    },
+    {
+      "id": "SKU_B1",
+      "name": "鲜黄牛腩",
+      "l1": "肉类",
+      "l2": "鲜牛肉类",
+      "spec": "原切净腩",
+      "unit": "斤",
+      "unitLabel": "/斤",
+      "supplierId": "S04",
+      "priceDec": 14.25,
+      "priceJanDraft": 14.25,
+      "priceOct": 13.9,
+      "priceNov": 14.45,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": false,
+      "art": "pork_chop"
+    },
+    {
+      "id": "SKU13",
+      "name": "新鲜走地光鸡",
+      "l1": "禽类",
+      "l2": "冰鲜整禽",
+      "spec": "净膛冰鲜",
+      "unit": "斤",
+      "unitLabel": "/斤",
+      "supplierId": "S04",
+      "priceDec": 19,
+      "priceJanDraft": 19,
+      "priceOct": 18.65,
+      "priceNov": 19.2,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": true,
+      "art": "chicken"
+    },
+    {
+      "id": "SKU_R1",
+      "name": "广式脆皮烧鸭",
+      "l1": "烧腊熟食",
+      "l2": "广式烧腊",
+      "spec": "当日明炉整只",
+      "unit": "只",
+      "unitLabel": "/只(约4.5斤)",
+      "supplierId": "S04",
+      "priceDec": 23.75,
+      "priceJanDraft": 23.75,
+      "priceOct": 23.4,
+      "priceNov": 23.95,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": false,
+      "art": "roast"
+    },
+    {
+      "id": "SKU05",
+      "name": "生抽酱油（餐饮桶）",
+      "l1": "调料干货",
+      "l2": "酱油醋汁",
+      "spec": "10.5L/桶",
+      "unit": "桶",
+      "unitLabel": "/桶",
+      "supplierId": "S02",
+      "priceDec": 43.75,
+      "priceJanDraft": 46.25,
+      "priceOct": 43.4,
+      "priceNov": 43.95,
+      "priceJanLocked": false,
+      "needCert": true,
+      "fav": true,
+      "art": "soy"
+    },
+    {
+      "id": "SKU06",
+      "name": "精选干香菇（冬菇）",
+      "l1": "调料干货",
+      "l2": "干菌南北货",
+      "spec": "2.5kg/袋",
+      "unit": "袋",
+      "unitLabel": "/袋",
+      "supplierId": "S02",
+      "priceDec": 39.5,
+      "priceJanDraft": 39.5,
+      "priceOct": 39.15,
+      "priceNov": 39.7,
+      "priceJanLocked": true,
+      "needCert": false,
+      "fav": true,
+      "art": "mushroom"
+    },
+    {
+      "id": "SKU08",
+      "name": "玉米生粉（餐饮装）",
+      "l1": "调料干货",
+      "l2": "粉盐糖料",
+      "spec": "25kg/袋",
+      "unit": "袋",
+      "unitLabel": "/袋",
+      "supplierId": "S02",
+      "priceDec": 44.25,
+      "priceJanDraft": 44.25,
+      "priceOct": 43.9,
+      "priceNov": 44.45,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": true,
+      "art": "rice"
+    },
+    {
+      "id": "SKU09",
+      "name": "丝苗粘米（食堂专供）",
+      "l1": "米油杂粮",
+      "l2": "食堂大米",
+      "spec": "25kg/袋",
+      "unit": "袋",
+      "unitLabel": "/袋(25kg)",
+      "supplierId": "S03",
+      "priceDec": 49,
+      "priceJanDraft": 51.5,
+      "priceOct": 48.65,
+      "priceNov": 49.2,
+      "priceJanLocked": false,
+      "needCert": true,
+      "fav": true,
+      "art": "rice"
+    },
+    {
+      "id": "SKU10",
+      "name": "非转基因餐饮大豆油",
+      "l1": "米油杂粮",
+      "l2": "餐饮桶油",
+      "spec": "20L/桶",
+      "unit": "桶",
+      "unitLabel": "/桶(20L)",
+      "supplierId": "S03",
+      "priceDec": 62.75,
+      "priceJanDraft": 61.25,
+      "priceOct": 62.4,
+      "priceNov": 62.95,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": true,
+      "art": "oil"
+    },
+    {
+      "id": "SKU17",
+      "name": "传统老豆腐",
+      "l1": "豆品蛋类",
+      "l2": "鲜豆制品",
+      "spec": "10斤/板",
+      "unit": "板",
+      "unitLabel": "/板(10斤)",
+      "supplierId": "S06",
+      "priceDec": 6.75,
+      "priceJanDraft": 6.75,
+      "priceOct": 6.4,
+      "priceNov": 6.95,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": true,
+      "art": "tofu"
+    },
+    {
+      "id": "SKU18",
+      "name": "新鲜红壳鸡蛋",
+      "l1": "豆品蛋类",
+      "l2": "鲜禽蛋类",
+      "spec": "360枚/箱",
+      "unit": "箱",
+      "unitLabel": "/箱(360枚)",
+      "supplierId": "S06",
+      "priceDec": 83.5,
+      "priceJanDraft": 83.5,
+      "priceOct": 83.15,
+      "priceNov": 83.7,
+      "priceJanLocked": true,
+      "needCert": true,
+      "fav": true,
+      "art": "egg"
+    }
+  ],
+  "sites": [
+    {
+      "id": "P01",
+      "name": "演示食堂 01",
+      "type": "学校团餐",
+      "manager": "示例食堂主管",
+      "status": "pending",
+      "time": "15:04",
+      "isLate": false,
+      "items": {
+        "SKU01": 24,
+        "SKU02": 12,
+        "SKU05": 29,
+        "SKU09": 17,
+        "SKU11": 5,
+        "SKU_P1": 22,
+        "SKU17": 10
+      }
+    },
+    {
+      "id": "P02",
+      "name": "演示食堂 02",
+      "type": "学校团餐",
+      "manager": "示例食堂主管",
+      "status": "approved",
+      "time": "15:21",
+      "isLate": false,
+      "items": {
+        "SKU01": 17,
+        "SKU06": 22,
+        "SKU10": 27,
+        "SKU11": 3,
+        "SKU_P2": 8,
+        "SKU18": 13
+      }
+    },
+    {
+      "id": "P03",
+      "name": "演示食堂 03",
+      "type": "企事业团餐",
+      "manager": "示例食堂主管",
+      "status": "unsubmitted",
+      "time": "-",
+      "isLate": false,
+      "items": {}
+    },
+    {
+      "id": "P04",
+      "name": "演示食堂 04",
+      "type": "企事业团餐",
+      "manager": "示例食堂主管",
+      "status": "approved",
+      "time": "15:55",
+      "isLate": false,
+      "items": {
+        "SKU02": 3,
+        "SKU05": 13,
+        "SKU09": 23,
+        "SKU12": 4,
+        "SKU14": 14,
+        "SKU17": 24
+      }
+    },
+    {
+      "id": "P05",
+      "name": "演示食堂 05",
+      "type": "企事业团餐",
+      "manager": "示例食堂主管",
+      "status": "pending",
+      "time": "15:12",
+      "isLate": false,
+      "items": {
+        "SKU01": 25,
+        "SKU08": 23,
+        "SKU10": 21,
+        "SKU11": 19,
+        "SKU16": 17,
+        "SKU18": 15
+      }
+    },
+    {
+      "id": "P06",
+      "name": "演示食堂 06",
+      "type": "学校团餐",
+      "manager": "示例食堂主管",
+      "status": "approved",
+      "time": "15:29",
+      "isLate": false,
+      "items": {
+        "SKU01": 18,
+        "SKU02": 4,
+        "SKU09": 19,
+        "SKU11": 5,
+        "SKU14": 20,
+        "SKU17": 6
+      }
+    },
+    {
+      "id": "P07",
+      "name": "演示食堂 07",
+      "type": "企事业团餐",
+      "manager": "示例食堂主管",
+      "status": "approved",
+      "time": "15:46",
+      "isLate": false,
+      "items": {
+        "SKU03": 11,
+        "SKU05": 14,
+        "SKU12": 17,
+        "SKU_P3": 20
+      }
+    },
+    {
+      "id": "P08",
+      "name": "演示食堂 08",
+      "type": "学校团餐",
+      "manager": "示例食堂主管",
+      "status": "pending",
+      "time": "15:03",
+      "isLate": false,
+      "items": {
+        "SKU01": 4,
+        "SKU10": 24,
+        "SKU11": 15,
+        "SKU16": 6,
+        "SKU18": 26
+      }
+    },
+    {
+      "id": "P09",
+      "name": "演示食堂 09",
+      "type": "企事业团餐",
+      "manager": "示例食堂主管",
+      "status": "unsubmitted",
+      "time": "-",
+      "isLate": false,
+      "items": {}
+    },
+    {
+      "id": "P10",
+      "name": "演示食堂 10",
+      "type": "学校团餐",
+      "manager": "示例食堂主管",
+      "status": "paused",
+      "time": "已报备明日停餐",
+      "isLate": false,
+      "items": {}
+    }
+  ],
+  "supplierAccepted": {
+    "S01": true,
+    "S02": false,
+    "S03": true,
+    "S04": true,
+    "S05": false,
+    "S06": false
+  },
+  "uploadedCerts": {
+    "SKU02": {
+      "certNo": "DEMO-CERT-1",
+      "batchNo": "DEMO-BATCH-1",
+      "title": "示例随货凭证（非真实证照）",
+      "issuer": "虚构示例检验单位",
+      "uploadTime": "演示日 15:00",
+      "method": "示例入档",
+      "archiveLimit": "仅本页演示，不存档"
+    },
+    "SKU03": {
+      "certNo": "DEMO-CERT-2",
+      "batchNo": "DEMO-BATCH-2",
+      "title": "示例随货凭证（非真实证照）",
+      "issuer": "虚构示例检验单位",
+      "uploadTime": "演示日 15:00",
+      "method": "示例入档",
+      "archiveLimit": "仅本页演示，不存档"
+    },
+    "SKU08": {
+      "certNo": "DEMO-CERT-3",
+      "batchNo": "DEMO-BATCH-3",
+      "title": "示例随货凭证（非真实证照）",
+      "issuer": "虚构示例检验单位",
+      "uploadTime": "演示日 15:00",
+      "method": "示例入档",
+      "archiveLimit": "仅本页演示，不存档"
+    },
+    "SKU09": {
+      "certNo": "DEMO-CERT-4",
+      "batchNo": "DEMO-BATCH-4",
+      "title": "示例随货凭证（非真实证照）",
+      "issuer": "虚构示例检验单位",
+      "uploadTime": "演示日 15:00",
+      "method": "示例入档",
+      "archiveLimit": "仅本页演示，不存档"
+    },
+    "SKU10": {
+      "certNo": "DEMO-CERT-5",
+      "batchNo": "DEMO-BATCH-5",
+      "title": "示例随货凭证（非真实证照）",
+      "issuer": "虚构示例检验单位",
+      "uploadTime": "演示日 15:00",
+      "method": "示例入档",
+      "archiveLimit": "仅本页演示，不存档"
+    },
+    "SKU11": {
+      "certNo": "DEMO-CERT-6",
+      "batchNo": "DEMO-BATCH-6",
+      "title": "示例随货凭证（非真实证照）",
+      "issuer": "虚构示例检验单位",
+      "uploadTime": "演示日 15:00",
+      "method": "示例入档",
+      "archiveLimit": "仅本页演示，不存档"
+    },
+    "SKU12": {
+      "certNo": "DEMO-CERT-7",
+      "batchNo": "DEMO-BATCH-7",
+      "title": "示例随货凭证（非真实证照）",
+      "issuer": "虚构示例检验单位",
+      "uploadTime": "演示日 15:00",
+      "method": "示例入档",
+      "archiveLimit": "仅本页演示，不存档"
+    },
+    "SKU17": {
+      "certNo": "DEMO-CERT-8",
+      "batchNo": "DEMO-BATCH-8",
+      "title": "示例随货凭证（非真实证照）",
+      "issuer": "虚构示例检验单位",
+      "uploadTime": "演示日 15:00",
+      "method": "示例入档",
+      "archiveLimit": "仅本页演示，不存档"
+    },
+    "SKU18": {
+      "certNo": "DEMO-CERT-9",
+      "batchNo": "DEMO-BATCH-9",
+      "title": "示例随货凭证（非真实证照）",
+      "issuer": "虚构示例检验单位",
+      "uploadTime": "演示日 15:00",
+      "method": "示例入档",
+      "archiveLimit": "仅本页演示，不存档"
+    }
+  },
+  "actualQtyAdjustments": {
+    "P02__SKU11": 10.5,
+    "P06__SKU14": 7.5
+  }
+};
+}
+
+let state = createInitialState();
+
+/* =========================================================================
+   3. HELPERS & AGGREGATION ENGINE
+   ========================================================================= */
+function getSku(id) { return state.skus.find(s => s.id === id); }
+function getSupplier(id) { return state.suppliers.find(s => s.id === id); }
+function getSite(id) { return state.sites.find(s => s.id === id); }
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+}
+
+function showToast(msg) {
+  const box = document.getElementById("toast-container");
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => { el.remove(); }, 3400);
+}
+
+function formatPrice(n) {
+  return Number.isInteger(n) ? n.toFixed(0) : n.toFixed(2).replace(/0$/, "");
+}
+
+function computeSupplierSplit(includePending = true) {
+  const map = {};
+  state.suppliers.forEach(sup => {
+    map[sup.id] = { supplier: sup, skuTotals: {}, siteBreakdown: [], totalAmount: 0 };
+  });
+  state.sites.forEach(site => {
+    const valid = includePending ? ["approved", "pending"] : ["approved"];
+    if (!valid.includes(site.status)) return;
+    Object.entries(site.items).forEach(([skuId, qty]) => {
+      if (!qty || qty <= 0) return;
+      const sku = getSku(skuId);
+      if (!sku) return;
+      const bucket = map[sku.supplierId];
+      if (!bucket.skuTotals[skuId]) bucket.skuTotals[skuId] = { sku, totalQty: 0, sites: [] };
+      bucket.skuTotals[skuId].totalQty += Number(qty);
+      bucket.skuTotals[skuId].sites.push({ siteId: site.id, siteName: site.name, siteStatus: site.status, isLate: site.isLate, qty: Number(qty) });
+      bucket.siteBreakdown.push({
+        siteId: site.id, siteName: site.name, siteType: site.type, siteStatus: site.status, isLate: site.isLate,
+        sku, qty: Number(qty),
+        actualQty: state.actualQtyAdjustments[`${site.id}__${skuId}`] ?? Number(qty),
+        subTotal: Number(qty) * sku.priceDec
+      });
+      bucket.totalAmount += Number(qty) * sku.priceDec;
+    });
+  });
+  return map;
+}
+
+function getAuditCounts() {
+  let approved = 0, pending = 0, unsubmitted = 0, paused = 0;
+  state.sites.forEach(s => {
+    if (s.status === "approved") approved++;
+    else if (s.status === "pending") pending++;
+    else if (s.status === "unsubmitted") unsubmitted++;
+    else if (s.status === "paused") paused++;
+  });
+  return { total: state.sites.length, approved, pending, unsubmitted, paused, isAllCleared: unsubmitted === 0 && pending === 0 };
+}
+
+function getHikeSkus() { return state.skus.filter(s => s.priceJanDraft > s.priceDec); }
+
+function getMissingCertSkus() {
+  const split = computeSupplierSplit(true);
+  const missing = [];
+  Object.values(split).forEach(b => {
+    Object.values(b.skuTotals).forEach(item => {
+      if (item.sku.needCert && !state.uploadedCerts[item.sku.id]) {
+        missing.push({ sku: item.sku, supplier: b.supplier, totalQty: item.totalQty, siteCount: item.sites.length });
+      }
+    });
+  });
+  return missing;
+}
+
+/* =========================================================================
+   4. TOP BAR & PITCH WALKTHROUGH
+   ========================================================================= */
+function setStageMode(mode) {
+  state.stageMode = mode;
+  const st = document.getElementById("main-stage");
+  st.className = "stage" + (mode === "mp" ? " mode-mp-only" : mode === "web" ? " mode-web-only" : "");
+  document.getElementById("mode-split").classList.toggle("active", mode === "split");
+  document.getElementById("mode-mp").classList.toggle("active", mode === "mp");
+  document.getElementById("mode-web").classList.toggle("active", mode === "web");
+}
+
+function resetDemoState() {
+  state = createInitialState();
+  renderAll();
+  showToast("已重置");
+}
+
+
+
+/* =========================================================================
+   5. CAIDAWANG-STYLE WECHAT MINI-PROGRAM RENDERER
+   ========================================================================= */
+function switchMpRole(role) {
+  state.mpRole = role;
+  state.mpCatExpanded = false;
+  if (role === "canteen") state.mpTab = "catalog";
+  else if (role === "supplier") state.mpTab = "tasks";
+  else state.mpTab = "overview";
+  renderAll();
+}
+
+function renderMiniProgram() {
+  ["canteen", "supplier"].forEach(r => {
+    document.getElementById(`role-btn-${r}`).classList.toggle("active", state.mpRole === r);
+  });
+
+  const idBar = document.getElementById("mp-identity-bar");
+  const topHeader = document.getElementById("mp-top-header");
+  const overlay = document.getElementById("mp-allcat-overlay");
+  const body = document.getElementById("mp-body");
+  const tabbar = document.getElementById("mp-tabbar");
+
+  overlay.innerHTML = "";
+
+  if (state.mpRole === "canteen") {
+    const curSite = getSite(state.currentCanteenId);
+    idBar.innerHTML = `
+      <span style="color:#64748b;white-space:nowrap;">食堂账号：</span>
+      <select onchange="handleCanteenSwitch(this.value)">
+        ${state.sites.filter(s => s.status !== 'paused').map(s => {
+          const stTxt = s.status === 'unsubmitted' ? '未报单' : s.status === 'pending' ? '已报待审' : '已审通过';
+          return `<option value="${s.id}" ${s.id === state.currentCanteenId ? 'selected' : ''}>${s.name}（${stTxt}）</option>`;
+        }).join("")}
+      </select>
+    `;
+
+    topHeader.innerHTML = `
+      <div class="cdw-top-search-row">
+        <div class="cdw-search-pill">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="cdw-search-input" placeholder="请输入商品名称" value="${escapeHtml(state.mpSearchKeyword)}"
+                 oninput="state.mpSearchKeyword=this.value;state.mpTab='catalog';renderMiniProgram()" />
+          <button class="cdw-btn-search" onclick="state.mpTab='catalog';renderMiniProgram()">搜索</button>
+          <button class="cdw-btn-history ${state.mpHistoryFilter ? 'active' : ''}" onclick="toggleHistoryQuickView()">历史</button>
+        </div>
+        <span class="wx-capsule"><span>•••</span><span class="wx-capsule-div"></span><span>◎</span></span>
+      </div>
+    `;
+
+    if (state.mpTab === "catalog" && state.mpCatExpanded) {
+      overlay.innerHTML = `
+        <div class="cdw-allcat-backdrop" onclick="if(event.target===this){state.mpCatExpanded=false;renderMiniProgram();}">
+          <div class="cdw-allcat-sheet">
+            <div class="cdw-allcat-title">全部分类</div>
+            <div class="cdw-allcat-grid">
+              ${L1_CATS.map(c => `
+                <div class="cdw-l1-item ${state.mpL1Cat === c.id ? 'active' : ''}" onclick="selectL1Category('${c.id}')">
+                  <div class="cdw-l1-icon-ring" style="background:${c.bg}">${c.svg}</div>
+                  <span class="cdw-l1-label">${c.id}</span>
+                </div>
+              `).join("")}
+            </div>
+            <button class="cdw-collapse-btn" onclick="state.mpCatExpanded=false;renderMiniProgram()">点击收起 ∧</button>
+          </div>
+        </div>
+      `;
+    }
+
+    if (state.mpTab === "home") renderMpCanteenHome(body, curSite);
+    else if (state.mpTab === "catalog") renderMpCanteenCatalog(body, curSite);
+    else if (state.mpTab === "quick") renderMpCanteenQuick(body, curSite);
+    else if (state.mpTab === "cart") renderMpCanteenCart(body, curSite);
+    else renderMpCanteenProfile(body, curSite);
+
+    const cartCount = Object.values(state.cart).filter(q => q > 0).length;
+    const orderItemCount = Object.keys(curSite.items).length;
+
+    tabbar.innerHTML = `
+      <button class="mp-tabbar-item ${state.mpTab === 'home' ? 'active' : ''}" onclick="state.mpTab='home';state.mpCatExpanded=false;renderMiniProgram()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>
+        <span>首页</span>
+      </button>
+      <button class="mp-tabbar-item ${state.mpTab === 'catalog' ? 'active' : ''}" onclick="state.mpTab='catalog';renderMiniProgram()">
+        <span class="cdw-clover-circle">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8.5" cy="8.5" r="3.2"/><circle cx="15.5" cy="8.5" r="3.2"/><circle cx="8.5" cy="15.5" r="3.2"/><circle cx="15.5" cy="15.5" r="3.2"/></svg>
+        </span>
+        <span>全部菜品</span>
+      </button>
+      <button class="mp-tabbar-item ${state.mpTab === 'quick' ? 'active' : ''}" onclick="state.mpTab='quick';state.mpCatExpanded=false;renderMiniProgram()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 13.8A4 4 0 017.5 6a5 5 0 019 0A4 4 0 0118 13.8V19a1 1 0 01-1 1H7a1 1 0 01-1-1z"/><path d="M6 16h12"/></svg>
+        <span>快捷下单</span>
+      </button>
+      <button class="mp-tabbar-item ${state.mpTab === 'cart' ? 'active' : ''}" onclick="state.mpTab='cart';state.mpCatExpanded=false;renderMiniProgram()">
+        ${cartCount > 0 ? `<span class="tab-red-badge">${cartCount}</span>` : ''}
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1 1 0 001 .8h9.8a1 1 0 001-.8L21 6H6"/></svg>
+        <span>购物车</span>
+      </button>
+      <button class="mp-tabbar-item ${state.mpTab === 'profile' ? 'active' : ''}" onclick="state.mpTab='profile';state.mpCatExpanded=false;renderMiniProgram()">
+        ${orderItemCount > 0 ? `<span class="tab-red-badge" style="background:#18b566">${orderItemCount}</span>` : ''}
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 14.5-4 16 0"/></svg>
+        <span>个人信息</span>
+      </button>
+    `;
+  } else if (state.mpRole === "supplier") {
+    const sup = getSupplier(state.currentSupplierId);
+    idBar.innerHTML = `
+      <span style="color:#64748b;white-space:nowrap;">当前供方：</span>
+      <select onchange="state.currentSupplierId=this.value;renderMiniProgram()">
+        ${state.suppliers.map(s => `<option value="${s.id}" ${s.id === state.currentSupplierId ? 'selected' : ''}>${s.name}（${s.cat}）</option>`).join("")}
+      </select>
+    `;
+    topHeader.innerHTML = `
+      <div class="wx-std-navbar">
+        <span class="wx-nav-title">供应商接单与传证端</span>
+        <span class="wx-capsule"><span>•••</span><span class="wx-capsule-div"></span><span>◎</span></span>
+      </div>
+    `;
+    if (state.mpTab === "tasks") renderMpSupplierTasks(body, sup);
+    else renderMpSupplierCerts(body, sup);
+
+    const missingCount = getMissingCertSkus().filter(m => m.supplier.id === sup.id).length;
+    tabbar.innerHTML = `
+      <button class="mp-tabbar-item ${state.mpTab === 'tasks' ? 'active' : ''}" onclick="state.mpTab='tasks';renderMiniProgram()">
+        <span style="font-size:16px">📦</span><span>汇总与分点单</span>
+      </button>
+      <button class="mp-tabbar-item ${state.mpTab === 'certs' ? 'active' : ''}" onclick="state.mpTab='certs';renderMiniProgram()">
+        <span style="font-size:16px">🛡️</span><span>上传检测报告 ${missingCount ? `<b style="color:#dc2626">(${missingCount}待传)</b>` : '(齐)'}</span>
+      </button>
+    `;
+  } else {
+    idBar.innerHTML = `<span style="color:#047857;font-weight:600;">当前身份：总经理 / 供应链统筹（全局防漏审移动看板）</span>`;
+    topHeader.innerHTML = `
+      <div class="wx-std-navbar">
+        <span class="wx-nav-title">总部移动防漏审速览</span>
+        <span class="wx-capsule"><span>•••</span><span class="wx-capsule-div"></span><span>◎</span></span>
+      </div>
+    `;
+    renderMpBossOverview(body);
+    tabbar.innerHTML = `
+      <button class="mp-tabbar-item active">
+        <span style="font-size:16px">📊</span><span>防漏审与涨价速览</span>
+      </button>
+      <button class="mp-tabbar-item" onclick="setStageMode('split');state.webTab='dispatch';renderAll();showToast('已联动右侧电脑后台打开制单打印中心')">
+        <span style="font-size:16px">🖥️</span><span>去电脑端导表打印</span>
+      </button>
+    `;
+  }
+}
+
+function toggleHistoryQuickView() {
+  state.mpHistoryFilter = !state.mpHistoryFilter;
+  state.mpTab = "catalog";
+  state.mpCatExpanded = false;
+  renderMiniProgram();
+  if (state.mpHistoryFilter) showToast("已切换至【历史常购食材】快速筛选视图");
+}
+
+function selectL1Category(catId) {
+  state.mpL1Cat = catId;
+  state.mpHistoryFilter = false;
+  state.mpSearchKeyword = "";
+  const catObj = L1_CATS.find(c => c.id === catId);
+  if (catId === "常购专区") {
+    state.mpHistoryFilter = true;
+  } else if (catObj && catObj.subs.length > 0) {
+    state.mpL2Cat = catObj.subs[0];
+  }
+  state.mpCatExpanded = false;
+  renderMiniProgram();
+}
+
+function handleCanteenSwitch(siteId) {
+  state.currentCanteenId = siteId;
+  const site = getSite(siteId);
+  if (Object.keys(site.items).length > 0) state.cart = { ...site.items };
+  else if (siteId === "P03") state.cart = { SKU_P1: 40, SKU01: 6, SKU05: 4, SKU11: 25 };
+  else state.cart = { SKU01: 4, SKU_P1: 50 };
+  renderMiniProgram();
+}
+
+/* ---- Canteen Tab 2 (Default): 全部菜品 (1:1 Caidawang Catalog) ---- */
+function renderMpCanteenCatalog(body, curSite) {
+  const activeL1Obj = L1_CATS.find(c => c.id === state.mpL1Cat) || L1_CATS[0];
+  const l2List = state.mpHistoryFilter ? ["历史常购"] : activeL1Obj.subs;
+
+  // Sub-category cart badge counts
+  const l2Counts = {};
+  Object.entries(state.cart).forEach(([skuId, q]) => {
+    if (q > 0) {
+      const s = getSku(skuId);
+      if (s && s.l1 === state.mpL1Cat) l2Counts[s.l2] = (l2Counts[s.l2] || 0) + 1;
+    }
+  });
+
+  const filteredSkus = state.skus.filter(s => {
+    if (state.mpSearchKeyword.trim()) {
+      const kw = state.mpSearchKeyword.trim();
+      return s.name.includes(kw) || s.l1.includes(kw) || s.l2.includes(kw);
+    }
+    if (state.mpHistoryFilter || state.mpL1Cat === "常购专区") return s.fav;
+    return s.l1 === state.mpL1Cat && s.l2 === state.mpL2Cat;
+  });
+
+  body.innerHTML = `
+    <!-- Level-1 Horizontal Illustrated Circular Category Bar + Sticky 展开 -->
+    <div class="cdw-l1-wrap">
+      <div class="cdw-l1-scroll">
+        ${L1_CATS.slice(0, 8).map(c => `
+          <div class="cdw-l1-item ${!state.mpHistoryFilter && state.mpL1Cat === c.id ? 'active' : ''}" onclick="selectL1Category('${c.id}')">
+            <div class="cdw-l1-icon-ring" style="background:${c.bg}">${c.svg}</div>
+            <span class="cdw-l1-label">${c.id}</span>
+          </div>
+        `).join("")}
+      </div>
+      <button class="cdw-expand-tab" onclick="state.mpCatExpanded=!state.mpCatExpanded;renderMiniProgram()" title="展开全部分类">
+        <span>展</span><span>开</span><span style="font-size:9px;margin-top:2px;">${state.mpCatExpanded ? '▴' : '▾'}</span>
+      </button>
+    </div>
+
+    <!-- Level-2 Left Subcategory Rail + Right Dish Plate Rows -->
+    <div class="cdw-main-split">
+      <div class="cdw-l2-rail">
+        ${l2List.map(sub => `
+          <button class="cdw-l2-btn ${(state.mpHistoryFilter || state.mpL2Cat === sub) ? 'active' : ''}"
+                  onclick="state.mpHistoryFilter=false;state.mpL2Cat='${sub}';renderMiniProgram()">
+            ${sub}
+            ${l2Counts[sub] ? `<span class="cdw-l2-dot">${l2Counts[sub]}</span>` : ''}
+          </button>
+        `).join("")}
+      </div>
+
+      <div class="cdw-sku-scroll">
+        ${filteredSkus.length === 0 ? `
+          <div style="text-align:center;color:#9ca3af;padding:36px 12px;font-size:12.5px;">
+            该细分类暂无上架食材，可切换「新鲜蔬果 / 水产冻货 / 肉类 / 调料干货」查看
+          </div>
+        ` : filteredSkus.map(s => {
+          const qty = state.cart[s.id] || 0;
+          return `
+            <div class="cdw-sku-row">
+              <div class="cdw-plate-col">
+                <div class="cdw-plate-img">${renderDishPlateSvg(s.art)}</div>
+                
+              </div>
+
+              <div class="cdw-sku-info">
+                <div>
+                  <div class="cdw-sku-title">${s.name}</div>
+                  ${s.needCert ? `<div class="cdw-sku-tags"><span class="cdw-mini-tag">随单附检疫/检测证</span></div>` : ''}
+                </div>
+                <div class="cdw-price-line">
+                  ${state.config.showPriceToCanteen
+                    ? `<span class="cdw-yen">¥</span><span class="cdw-price-num">${formatPrice(s.priceDec)}</span><span class="cdw-unit-txt">${s.unitLabel}</span>`
+                    : `<span class="cdw-unit-txt">月结锁价 · 按${s.unit}报量</span>`}
+                </div>
+              </div>
+
+              ${qty === 0 ? `
+                <button class="cdw-plus-sq" onclick="updateCartQty('${s.id}', 1)">+</button>
+              ` : `
+                <div class="cdw-stepper">
+                  <button class="cdw-minus-sq" onclick="updateCartQty('${s.id}', ${qty - 1})">－</button>
+                  <input class="cdw-qty-input" type="number" min="0" value="${qty}" onchange="updateCartQty('${s.id}', this.value)" />
+                  <button class="cdw-plus-sq" style="width:27px;height:27px;font-size:18px;" onclick="updateCartQty('${s.id}', ${qty + 1})">+</button>
+                </div>
+              `}
+            </div>
+          `;
+        }).join("")}
+      </div>
+    </div>
+  `;
+}
+
+/* ---- Canteen Tab 1: 首页 ---- */
+function renderMpCanteenHome(body, curSite) {
+  body.innerHTML = `
+    <div class="mp-section-pad">
+      <div class="mp-card" style="background:linear-gradient(135deg,#18b566,#059669);color:#fff;border:none;">
+        <div style="font-size:11px;opacity:0.9;">当前绑定项目点（单点独立数据隔离）</div>
+        <div style="font-size:15.5px;font-weight:800;margin-top:2px;">${curSite.name}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.2);font-size:11.5px;">
+          <span>⏰ 明日配送截单：每日 18:00</span>
+          <button style="background:#fff;color:#059669;padding:3px 9px;border-radius:999px;font-weight:700;font-size:11px;" onclick="state.mpTab='quick';renderMiniProgram()">一键复购昨日单 →</button>
+        </div>
+      </div>
+
+      <div class="mp-card">
+        <div style="font-weight:700;font-size:13px;margin-bottom:8px;">食材分类直达（共 ${state.skus.length} 种商品）</div>
+        <div class="cdw-allcat-grid">
+          ${L1_CATS.map(c => `
+            <div class="cdw-l1-item" onclick="state.mpTab='catalog';selectL1Category('${c.id}')">
+              <div class="cdw-l1-icon-ring" style="background:${c.bg}">${c.svg}</div>
+              <span class="cdw-l1-label">${c.id}</span>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+
+      <div class="mp-card" style="background:#f0fdf4;border-color:#bbf7d0;">
+        <div style="font-weight:700;color:#166534;font-size:12.5px;">🛡️ 电子食安索证已启用</div>
+        <div style="font-size:11.5px;color:#15803d;margin-top:2px;">冻鸡翅、猪扒、鲜肉、粮油等检疫检测报告由供货商随单上传，可在「个人信息 → 本点订单」随时查阅，免收纸质单。</div>
+      </div>
+    </div>
+  `;
+}
+
+/* ---- Canteen Tab 3: 快捷下单 (Chef Hat Tab for Kitchen Supervisors) ---- */
+function renderMpCanteenQuick(body, curSite) {
+  const favSkus = state.skus.filter(s => s.fav);
+  body.innerHTML = `
+    <div class="mp-section-pad">
+      <div class="mp-card" style="display:flex;justify-content:space-between;align-items:center;background:#eafaf1;border-color:#a7f3d0;">
+        <div>
+          <div style="font-weight:700;color:#065f46;font-size:13px;">👨‍🍳 食堂主管极简常购清单</div>
+          <div style="font-size:11px;color:#047857;">汇总本食堂高频必点食材，免翻找直接加减数量</div>
+        </div>
+        <button class="btn btn-wx btn-sm" onclick="loadYesterdayTemplate()">↺ 载入昨日整单</button>
+      </div>
+
+      <div class="mp-card" style="padding:4px 10px;">
+        ${favSkus.map(s => {
+          const qty = state.cart[s.id] || 0;
+          return `
+            <div class="cdw-sku-row" style="padding:8px 0;">
+              <div class="cdw-plate-img" style="width:44px;height:44px;flex-shrink:0;">${renderDishPlateSvg(s.art)}</div>
+              <div class="cdw-sku-info" style="min-height:42px;">
+                <div class="cdw-sku-title" style="font-size:14px;">${s.name}</div>
+                <div style="font-size:11.5px;color:#ee2c2c;font-weight:700;">
+                  ${state.config.showPriceToCanteen ? `¥${formatPrice(s.priceDec)}${s.unitLabel}` : `单位：${s.unit}`}
+                </div>
+              </div>
+              ${qty === 0 ? `
+                <button class="cdw-plus-sq" onclick="updateCartQty('${s.id}', 1)">+</button>
+              ` : `
+                <div class="cdw-stepper">
+                  <button class="cdw-minus-sq" onclick="updateCartQty('${s.id}', ${qty - 1})">－</button>
+                  <input class="cdw-qty-input" type="number" min="0" value="${qty}" onchange="updateCartQty('${s.id}', this.value)" />
+                  <button class="cdw-plus-sq" style="width:27px;height:27px;font-size:18px;" onclick="updateCartQty('${s.id}', ${qty + 1})">+</button>
+                </div>
+              `}
+            </div>
+          `;
+        }).join("")}
+      </div>
+    </div>
+  `;
+}
+
+/* ---- Canteen Tab 4: 购物车 (Review & Submit Order) ---- */
+function renderMpCanteenCart(body, curSite) {
+  const entries = Object.entries(state.cart).filter(([,q]) => q > 0);
+  const isLate = state.config.simulateAfterCutoff;
+  const totalAmt = entries.reduce((acc, [id, q]) => acc + q * (getSku(id)?.priceDec || 0), 0);
+
+  if (entries.length === 0) {
+    body.innerHTML = `
+      <div class="mp-section-pad">
+        <div class="mp-card" style="text-align:center;padding:36px 14px;">
+          <div style="font-size:30px;margin-bottom:8px;">🛒</div>
+          <div style="font-weight:700;font-size:14px;">购物车暂无食材</div>
+          <div style="font-size:12px;color:#64748b;margin:6px 0 14px;">请前往「全部菜品」或「快捷下单」点选明日所需食材</div>
+          <button class="btn btn-wx" onclick="state.mpTab='catalog';renderMiniProgram()">去全部菜品点选</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  body.innerHTML = `
+    <div class="mp-section-pad">
+      <div class="mp-card" style="background:${isLate ? '#fffbeb' : '#eafaf1'};border-color:${isLate ? '#fde68a' : '#a7f3d0'};display:flex;justify-content:space-between;align-items:center;">
+        <div style="font-size:11.5px;color:${isLate ? '#92400e' : '#065f46'};">
+          <strong>配送食堂：${curSite.name}</strong><br/>
+          <span>配送日期：2030-01-02（明日） · ${isLate ? '⚠️ 18:00后超时补单' : '正常截单时段'}</span>
+        </div>
+        <button class="btn btn-outline btn-sm" style="background:#fff;" onclick="state.config.simulateAfterCutoff=!state.config.simulateAfterCutoff;renderAll()">
+          ${isLate ? '切回正常态' : '切至截单后'}
+        </button>
+      </div>
+
+      <div class="mp-card" style="padding:4px 10px;">
+        ${entries.map(([skuId, qty]) => {
+          const s = getSku(skuId);
+          return `
+            <div class="cdw-sku-row" style="padding:9px 0;">
+              <div class="cdw-plate-img" style="width:44px;height:44px;flex-shrink:0;">${renderDishPlateSvg(s.art)}</div>
+              <div class="cdw-sku-info" style="min-height:42px;">
+                <div class="cdw-sku-title" style="font-size:14px;">${s.name}</div>
+                <div style="font-size:11.5px;color:#ee2c2c;font-weight:700;">
+                  ${state.config.showPriceToCanteen ? `¥${formatPrice(s.priceDec)}${s.unitLabel} · 小计 ¥${(qty * s.priceDec).toFixed(1)}` : `规格：${s.spec}`}
+                </div>
+              </div>
+              <div class="cdw-stepper">
+                <button class="cdw-minus-sq" onclick="updateCartQty('${s.id}', ${qty - 1})">－</button>
+                <input class="cdw-qty-input" type="number" min="0" value="${qty}" onchange="updateCartQty('${s.id}', this.value)" />
+                <button class="cdw-plus-sq" style="width:27px;height:27px;font-size:18px;" onclick="updateCartQty('${s.id}', ${qty + 1})">+</button>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+
+      <div class="mp-card" style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-size:12px;color:#64748b;">共 <strong>${entries.length}</strong> 种食材</div>
+          ${state.config.showPriceToCanteen ? `<div style="font-size:16px;font-weight:800;color:#ee2c2c;">合计 ¥${totalAmt.toFixed(2)}</div>` : ''}
+        </div>
+        <button class="btn btn-wx" style="padding:9px 18px;border-radius:999px;font-size:13.5px;" onclick="submitCanteenOrder()">
+          ${isLate ? '提交紧急补单' : '立即提交明日采购单'}
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+/* ---- Canteen Tab 5: 个人信息 (Account + Submitted Orders + Digital Certs) ---- */
+function renderMpCanteenProfile(body, curSite) {
+  const itemEntries = Object.entries(curSite.items).filter(([,q]) => q > 0);
+  const statusTag = curSite.status === "approved"
+    ? `<span class="tag tag-green">总部已审 · 供应商备货中</span>`
+    : `<span class="tag tag-amber">待总部审核确认</span>`;
+
+  body.innerHTML = `
+    <div class="mp-section-pad">
+      <div class="mp-card" style="display:flex;align-items:center;gap:10px;">
+        <div style="width:44px;height:44px;border-radius:50%;background:#eafaf1;color:#18b566;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;">厨</div>
+        <div>
+          <div style="font-weight:700;font-size:14px;">${curSite.name}</div>
+          <div style="font-size:11.5px;color:#64748b;">下单账号：${curSite.manager} · 仅可查看本食堂订单与证照</div>
+        </div>
+      </div>
+
+      ${itemEntries.length === 0 ? `
+        <div class="mp-card" style="text-align:center;padding:24px 12px;">
+          <div style="font-weight:700;color:#374151;">今日尚未提交明日采购单</div>
+          <div style="font-size:11.5px;color:#64748b;margin:4px 0 12px;">购物车已备好选品，点击下方前往提交即可同步总部</div>
+          <button class="btn btn-wx btn-sm" onclick="state.mpTab='cart';renderMiniProgram()">去购物车提交订单</button>
+        </div>
+      ` : `
+        <div class="mp-card">
+          <div class="mp-card-header">
+            <div>
+              <div style="font-weight:700;font-size:13px;">明日配送采购单 (2030-01-02)</div>
+              <div style="font-size:11px;color:#64748b;">提交时间：${curSite.time} ${curSite.isLate ? '· <b style="color:#b45309">[截单后补单]</b>' : ''}</div>
+            </div>
+            ${statusTag}
+          </div>
+          <div style="font-size:11px;color:#047857;background:#ecfdf5;padding:5px 8px;border-radius:6px;margin-bottom:6px;">
+            📄 点击下方品项查看模拟证照的结构化预览：
+          </div>
+          ${itemEntries.map(([skuId, qty]) => {
+            const sku = getSku(skuId);
+            const cert = state.uploadedCerts[skuId];
+            let certBtn = `<span class="tag tag-gray">鲜蔬免传</span>`;
+            if (sku.needCert) {
+              certBtn = cert
+                ? `<button class="btn btn-sm btn-wx" onclick="openCertModal('${skuId}', '${curSite.name}')">查看检测报告</button>`
+                : `<span class="tag tag-amber">待供方传证</span>`;
+            }
+            return `
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #f1f5f9;">
+                <div>
+                  <div style="font-weight:700;font-size:12.5px;">${sku.name} <span style="color:#18b566">× ${qty}${sku.unit}</span></div>
+                  <div style="font-size:11px;color:#64748b;">规格：${sku.spec}</div>
+                </div>
+                ${certBtn}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `}
+    </div>
+  `;
+}
+
+
+
+function updateCartQty(skuId, val) {
+  const n = Math.max(0, Number(val) || 0);
+  if (n === 0) delete state.cart[skuId];
+  else state.cart[skuId] = n;
+  renderMiniProgram();
+}
+
+function loadYesterdayTemplate() {
+  state.cart = { SKU_P1: 50, SKU_P2: 20, SKU01: 8, SKU02: 4, SKU05: 3, SKU09: 10, SKU11: 60, SKU17: 5 };
+  renderMiniProgram();
+  showToast("已一键载入本食堂昨日采购常购清单（8种食材），可在底部「购物车」一键提交");
+}
+
+function submitCanteenOrder() {
+  const site = getSite(state.currentCanteenId);
+  site.items = { ...state.cart };
+  site.status = "pending";
+  const now = new Date();
+  site.time = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  site.isLate = state.config.simulateAfterCutoff;
+  state.mpTab = "profile";
+  renderAll();
+  showToast(`✅ 【${site.name}】采购单已提交！右侧总部后台防漏审看板与分单池已实时更新`);
+}
+
+/* ---- Supplier & Boss Views inside Mini-Program ---- */
+function renderMpSupplierTasks(body, sup) {
+  const split = computeSupplierSplit(true)[sup.id];
+  const skuList = Object.values(split.skuTotals);
+  const accepted = state.supplierAccepted[sup.id];
+
+  body.innerHTML = `
+    <div class="mp-section-pad">
+      <div class="mp-card" style="background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-size:11px;color:#94a3b8;">12月02日配送任务 · 系统自动分类分配</div>
+            <div style="font-size:15px;font-weight:700;margin-top:2px;">${sup.name}</div>
+          </div>
+          ${accepted
+            ? `<span class="tag tag-green">✓ 已确认接单</span>`
+            : `<button class="btn btn-wx btn-sm" onclick="state.supplierAccepted['${sup.id}']=true;renderAll();showToast('供应商已在线确认接单！')">点击确认接单</button>`}
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.12);font-size:12px;">
+          <div>供应商品数：<strong>${skuList.length} 种</strong></div>
+          <div>配送项目点：<strong>${new Set(split.siteBreakdown.map(x=>x.siteId)).size} 个食堂</strong></div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#e2e8f0;padding:3px;border-radius:8px;">
+        <button class="mp-role-tab ${state.mpSupplierViewMode==='summary' ? 'active' : ''}" onclick="state.mpSupplierViewMode='summary';renderMiniProgram()">① 备货总量汇总单</button>
+        <button class="mp-role-tab ${state.mpSupplierViewMode==='bySite' ? 'active' : ''}" onclick="state.mpSupplierViewMode='bySite';renderMiniProgram()">② 按项目点分拣单</button>
+      </div>
+
+      ${state.mpSupplierViewMode === 'summary' ? `
+        <div class="mp-card">
+          <div style="font-size:12px;font-weight:700;color:#1e293b;margin-bottom:6px;">📦 仓库备货总量汇总（按单品合并各食堂需求）</div>
+          ${skuList.length === 0 ? `<div style="color:#64748b;padding:14px 0;text-align:center;">暂无分配订单</div>` : skuList.map(item => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div class="cdw-plate-img" style="width:40px;height:40px;">${renderDishPlateSvg(item.sku.art)}</div>
+                <div>
+                  <div style="font-weight:700;font-size:13px;">${item.sku.name}</div>
+                  <div style="font-size:11px;color:#64748b;">分送 ${item.sites.length} 个食堂 · ${item.sku.spec}</div>
+                </div>
+              </div>
+              <div style="font-size:14.5px;font-weight:800;color:#18b566;">共 ${item.totalQty} ${item.sku.unit}</div>
+            </div>
+          `).join("")}
+        </div>
+      ` : `
+        <div class="mp-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span style="font-size:12px;font-weight:700;color:#1e293b;">🚚 按各食堂拆分明细（供司机检货）</span>
+            <button class="btn btn-outline btn-sm" onclick="openPrintModal('${sup.id}')">🖨️ 预览打印单</button>
+          </div>
+          ${split.siteBreakdown.map(row => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #f1f5f9;">
+              <div>
+                <div style="font-weight:700;font-size:12.5px;">${row.siteName} ${row.isLate ? '<span class="tag tag-amber">补单</span>' : ''}</div>
+                <div style="font-size:11.5px;color:#475569;">${row.sku.name}（${row.sku.spec}）</div>
+              </div>
+              <div style="font-weight:800;font-size:13.5px;color:#1d4ed8;">${row.qty} ${row.sku.unit}</div>
+            </div>
+          `).join("")}
+        </div>
+      `}
+    </div>
+  `;
+}
+
+function renderMpSupplierCerts(body, sup) {
+  const split = computeSupplierSplit(true)[sup.id];
+  const needCertItems = Object.values(split.skuTotals).filter(x => x.sku.needCert);
+
+  body.innerHTML = `
+    <div class="mp-section-pad">
+      <div class="mp-card" style="background:#eafaf1;border-color:#a7f3d0;">
+        <div style="font-weight:700;color:#065f46;font-size:12.5px;">📲 随单电子索证（免打印纸质随货）</div>
+        <div style="font-size:11.5px;color:#047857;margin-top:3px;">
+          这里仅模拟关联证照；在同一浏览器页面的食堂视图和总部后台可查看，不会上传文件。
+        </div>
+      </div>
+
+      ${needCertItems.length === 0 ? `<div class="mp-card" style="text-align:center;color:#64748b;">本供应商当前品类无强制必传证照项</div>` : needCertItems.map(item => {
+        const cert = state.uploadedCerts[item.sku.id];
+        return `
+          <div class="mp-card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
+              <div style="display:flex;gap:8px;align-items:center;">
+                <div class="cdw-plate-img" style="width:40px;height:40px;">${renderDishPlateSvg(item.sku.art)}</div>
+                <div>
+                  <div style="font-weight:700;font-size:13px;">${item.sku.name}</div>
+                  <div style="font-size:11px;color:#64748b;">供货总量：${item.totalQty}${item.sku.unit} · ${item.sites.length} 个食堂</div>
+                </div>
+              </div>
+              ${cert ? `<span class="tag tag-green">✓ 已传</span>` : `<span class="tag tag-red">待上传</span>`}
+            </div>
+
+            ${cert ? `
+              <div style="margin-top:8px;padding:7px 9px;background:#f8fafc;border-radius:6px;font-size:11.5px;color:#334155;display:flex;justify-content:space-between;align-items:center;">
+                <span>编号：<strong>${cert.certNo}</strong></span>
+                <button class="btn btn-outline btn-sm" onclick="openCertModal('${item.sku.id}', '供应商端自查')">查看报告</button>
+              </div>
+            ` : `
+              <div style="margin-top:9px;display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn btn-wx btn-sm" onclick="uploadCertSimulated('${item.sku.id}', '模拟传证')">📷 模拟上传本批报告</button>
+                <button class="btn btn-outline btn-sm" onclick="uploadCertSimulated('${item.sku.id}', '同批次近7日证照一键复用')">⚡ 复用近7日同批次证照</button>
+              </div>
+            `}
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
+
+function uploadCertSimulated(skuId, methodLabel) {
+  const sku = getSku(skuId);
+  const now = new Date();
+  const tStr = `2030-01-01 ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  state.uploadedCerts[skuId] = {
+    certNo: `DEMO-CERT-${skuId}`,
+    batchNo: `DEMO-BATCH-${skuId}`,
+    title: `动物检疫合格证明 & 第三方实验室微生物/理化检测报告（${sku.name}）`,
+    issuer: `虚构示例检验单位`,
+    uploadTime: tStr,
+    method: methodLabel,
+    archiveLimit: "仅本页演示，不存档"
+  };
+  renderAll();
+  showToast(`🛡️ 已为【${sku.name}】关联演示报告（${methodLabel}），同页可查看`);
+}
+
+function renderMpBossOverview(body) {
+  const c = getAuditCounts();
+  const hikes = getHikeSkus();
+  const missingCerts = getMissingCertSkus();
+
+  body.innerHTML = `
+    <div class="mp-section-pad">
+      <div class="mp-card" style="background:${c.isAllCleared ? '#ecfdf5' : '#fef2f2'};border-color:${c.isAllCleared ? '#6ee7b7' : '#fecaca'};">
+        <div style="font-weight:800;font-size:13.5px;color:${c.isAllCleared ? '#065f46' : '#991b1b'};">
+          ${c.isAllCleared ? '✅ 今日10个在营项目点已全部审结清零' : `⚠️ 防漏审提醒：尚有 ${c.unsubmitted} 个未报、${c.pending} 个待审`}
+        </div>
+        <div style="font-size:11.5px;color:#475569;margin-top:4px;">
+          已审 ${c.approved} ｜ 待审 ${c.pending} ｜ 未报 ${c.unsubmitted} ｜ 停餐免配 ${c.paused}
+        </div>
+        ${c.pending > 0 ? `
+          <button class="btn btn-wx btn-sm" style="margin-top:8px;width:100%;justify-content:center;" onclick="approveAllPending()">
+            ✓ 手机一键批量审核全部待审单 (${c.pending}个)
+          </button>
+        ` : ''}
+      </div>
+
+      <div class="mp-card">
+        <div style="font-weight:700;font-size:12.5px;margin-bottom:6px;">📍 10个项目点每日报单防漏矩阵</div>
+        ${state.sites.map(s => {
+          let badge = "";
+          if (s.status === "approved") badge = `<span class="tag tag-green">已审通过</span>`;
+          else if (s.status === "pending") badge = `<button class="btn btn-sm btn-primary" onclick="approveSingleSite('${s.id}')">待审·通过</button>`;
+          else if (s.status === "paused") badge = `<span class="tag tag-gray">明日停餐</span>`;
+          else badge = `<button class="btn btn-sm btn-amber" onclick="nudgeSite('${s.id}')">未报·催单</button>`;
+          return `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #f1f5f9;font-size:12px;">
+              <div>
+                <div style="font-weight:600;">${s.name}</div>
+                <div style="font-size:10.5px;color:#64748b;">${s.manager} · ${s.time}</div>
+              </div>
+              ${badge}
+            </div>
+          `;
+        }).join("")}
+      </div>
+
+      <div class="mp-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <span style="font-weight:700;font-size:12.5px;">📈 下月报价上涨提醒 (${hikes.length}项)</span>
+          <button class="btn btn-outline btn-sm" onclick="state.webTab='pricing';renderAll()">右侧议价 →</button>
+        </div>
+        ${hikes.map(h => {
+          const diff = (h.priceJanDraft - h.priceDec).toFixed(1);
+          const pct = (((h.priceJanDraft - h.priceDec) / h.priceDec) * 100).toFixed(1);
+          return `<div style="font-size:11.5px;padding:3px 0;color:#b91c1c;display:flex;justify-content:space-between;">
+            <span>${h.name}</span><strong>¥${h.priceDec}→¥${h.priceJanDraft} (+${pct}% / ↑¥${diff})</strong>
+          </div>`;
+        }).join("")}
+      </div>
+
+      <div class="mp-card">
+        <div style="font-size:12px;display:flex;justify-content:space-between;">
+          <span>🛡️ 今日必传检测报告齐套状态</span>
+          <strong style="color:${missingCerts.length ? '#b45309' : '#047857'}">${missingCerts.length ? `尚缺 ${missingCerts.length} 项待传` : '100% 已齐套'}</strong>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* =========================================================================
+   6. HQ WEB ADMIN PORTAL RENDERER (6 MODULES)
+   ========================================================================= */
+function renderWebAdmin() {
+  const c = getAuditCounts();
+  const hikes = getHikeSkus().filter(s => !s.priceJanLocked);
+  const missingCerts = getMissingCertSkus();
+
+  const navItems = [
+    { id: "audit", label: "食堂报单", pill: c.unsubmitted + c.pending > 0 ? `${c.unsubmitted + c.pending}待办` : "已清零", pillColor: c.unsubmitted > 0 ? "red" : c.pending > 0 ? "amber" : "green" },
+    { id: "dispatch", label: "备货与分拣", pill: "", pillColor: "green" },
+    { id: "pricing", label: "月度报价", pill: hikes.length > 0 ? `${hikes.length}涨价` : "已锁价", pillColor: hikes.length > 0 ? "red" : "green" },
+    { id: "foodsafety", label: "食安证照", pill: missingCerts.length > 0 ? `${missingCerts.length}待传` : "齐套", pillColor: missingCerts.length > 0 ? "amber" : "green" },
+    { id: "master", label: "商品与供货关系", pill: String(state.skus.length), pillColor: "" },
+    { id: "finance", label: "采购对账", pill: "", pillColor: "" }
+  ];
+
+  document.getElementById("web-nav-list").innerHTML = navItems.map(item => `
+    <button class="web-nav-btn ${state.webTab === item.id ? 'active' : ''}" onclick="state.webTab='${item.id}';renderWebAdmin()">
+      <span>${item.label}</span>
+      ${item.pill ? `<span class="nav-pill ${item.pillColor}">${item.pill}</span>` : ''}
+    </button>
+  `).join("");
+
+  const header = document.getElementById("web-header");
+  const content = document.getElementById("web-content");
+
+  if (state.webTab === "audit") renderWebAudit(header, content, c);
+  else if (state.webTab === "dispatch") renderWebDispatch(header, content);
+  else if (state.webTab === "pricing") renderWebPricing(header, content);
+  else if (state.webTab === "foodsafety") renderWebFoodSafety(header, content, missingCerts);
+  else if (state.webTab === "master") renderWebMaster(header, content);
+  else if (state.webTab === "finance") renderWebFinance(header, content);
+}
+
+function renderWebAudit(header, content, c) {
+  header.innerHTML = `
+    <div>
+      <div class="web-page-title">食堂报单</div>
+      
+    </div>
+    <div style="display:flex;gap:8px;">
+      ${c.pending > 0 ? `<button class="btn btn-wx" onclick="approveAllPending()">✓ 演示批量审核 (${c.pending})</button>` : ''}
+      <button class="btn btn-primary" onclick="state.webTab='dispatch';renderWebAdmin()">查看分拣单 →</button>
+    </div>
+  `;
+
+  const list = state.sites.filter(s => state.auditFilter === "all" ? true : s.status === state.auditFilter);
+
+  content.innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">项目点总数</div><div class="kpi-val">${c.total} <span style="font-size:13px;font-weight:500;">个食堂</span></div><div class="kpi-sub">含已报备停餐的食堂</div></div>
+      <div class="kpi-card"><div class="kpi-label">未报食堂</div><div class="kpi-val" style="color:${c.unsubmitted>0?'#dc2626':'#059669'}">${c.unsubmitted}</div><div class="kpi-sub">${c.unsubmitted>0 ? '请于18:00截单前催报或确认停餐' : '全部食堂均已报单或报备'}</div></div>
+      <div class="kpi-card"><div class="kpi-label">已报待总部审核</div><div class="kpi-val" style="color:${c.pending>0?'#d97706':'#0f172a'}">${c.pending}</div><div class="kpi-sub">审核后自动进入各供应商备货池</div></div>
+      <div class="kpi-card"><div class="kpi-label">今日已审结（含停餐报备）</div><div class="kpi-val" style="color:#059669">${c.approved + c.paused} / ${c.total}</div><div class="kpi-sub">已审通过 ${c.approved} · 停餐免配 ${c.paused}</div></div>
+    </div>
+
+    <div class="alert-bar ${c.isAllCleared ? 'success' : 'danger'}">
+      <div>
+        ${c.isAllCleared
+          ? '<strong>✅ 今日防漏审状态：全部 10/10 项目点已清零！</strong> 所有有效订单已自动完成供应商分流，可前往「自动拆单与打印导表」导出或打印司机送货单。'
+          : `<strong>⚠️ 待处理：</strong> 还有 <strong>${c.unsubmitted} 个食堂未下单</strong>、<strong>${c.pending} 个食堂待审核</strong>。请逐项处理。`}
+      </div>
+      
+    </div>
+
+    <div class="panel-card">
+      <div class="panel-toolbar">
+        <div class="filter-group">
+          <button class="btn btn-outline btn-sm ${state.auditFilter==='all'?'active':''}" onclick="state.auditFilter='all';renderWebAdmin()">全部项目点 (${c.total})</button>
+          <button class="btn btn-outline btn-sm ${state.auditFilter==='unsubmitted'?'active':''}" onclick="state.auditFilter='unsubmitted';renderWebAdmin()">未报单预警 (${c.unsubmitted})</button>
+          <button class="btn btn-outline btn-sm ${state.auditFilter==='pending'?'active':''}" onclick="state.auditFilter='pending';renderWebAdmin()">已报待审 (${c.pending})</button>
+          <button class="btn btn-outline btn-sm ${state.auditFilter==='approved'?'active':''}" onclick="state.auditFilter='approved';renderWebAdmin()">已审通过 (${c.approved})</button>
+        </div>
+        <span style="font-size:12px;color:#64748b;">按项目查看订单状态</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>编号</th><th>项目点（食堂名称）</th><th>类型</th><th>负责人</th><th>报单时间</th><th>品项数</th><th>当月参考金额</th><th>当前状态</th><th>总部操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${list.map(s => {
+              const entries = Object.entries(s.items).filter(([,q])=>q>0);
+              const amt = entries.reduce((acc,[id,q]) => acc + q * (getSku(id)?.priceDec || 0), 0);
+              let stBadge = "";
+              if (s.status === "unsubmitted") stBadge = `<span class="tag tag-red">● 未报单预警</span>`;
+              else if (s.status === "pending") stBadge = `<span class="tag tag-amber">● 已报待审 ${s.isLate ? '(补单)' : ''}</span>`;
+              else if (s.status === "approved") stBadge = `<span class="tag tag-green">✓ 已审并拆单</span>`;
+              else stBadge = `<span class="tag tag-gray">明日停餐免配</span>`;
+
+              return `
+                <tr class="${s.status === 'unsubmitted' ? 'row-hike' : s.status === 'pending' ? 'row-warn' : ''}">
+                  <td>${s.id}</td>
+                  <td><strong>${s.name}</strong></td>
+                  <td>${s.type}</td>
+                  <td>${s.manager}</td>
+                  <td>${s.time}</td>
+                  <td>${entries.length ? `${entries.length} 项` : '-'}</td>
+                  <td>${entries.length ? `¥${amt.toFixed(1)}` : '-'}</td>
+                  <td>${stBadge}</td>
+                  <td>
+                    <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                      ${s.status === "unsubmitted" ? `
+                        <button class="btn btn-sm btn-amber" onclick="nudgeSite('${s.id}')">模拟催报</button>
+                        <button class="btn btn-sm btn-outline" onclick="switchMpRole('canteen');handleCanteenSwitch('${s.id}');showToast('已将左侧小程序切换为【${s.name}】视角')">去小程序代点</button>
+                        <button class="btn btn-sm btn-outline" onclick="markSitePaused('${s.id}')">标记停餐</button>
+                      ` : ''}
+                      ${s.status === "pending" ? `
+                        <button class="btn btn-sm btn-wx" onclick="approveSingleSite('${s.id}')">✓ 审核通过</button>
+                        <button class="btn btn-sm btn-outline" onclick="openSiteOrderModal('${s.id}')">查看明细</button>
+                      ` : ''}
+                      ${s.status === "approved" ? `
+                        <button class="btn btn-sm btn-outline" onclick="openSiteOrderModal('${s.id}')">查看明细</button>
+                      ` : ''}
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function approveSingleSite(siteId) {
+  const s = getSite(siteId);
+  s.status = "approved";
+  renderAll();
+  showToast(`✓ 已审核通过【${s.name}】采购单，商品已自动汇入对应供应商分拣池`);
+}
+
+function approveAllPending() {
+  let cnt = 0;
+  state.sites.forEach(s => { if (s.status === "pending") { s.status = "approved"; cnt++; } });
+  renderAll();
+  showToast(`✓ 已批量审核通过 ${cnt} 个食堂订单，系统已完成全量供应商汇总与按点拆单！`);
+}
+
+function nudgeSite(siteId) {
+  const s = getSite(siteId);
+  showToast(`📲 已模拟给【${s.name}】的催报提醒（未发送）`);
+}
+
+function markSitePaused(siteId) {
+  const s = getSite(siteId);
+  s.status = "paused";
+  s.time = "总部确认明日停餐";
+  renderAll();
+  showToast(`已将【${s.name}】标记为明日停餐免配`);
+}
+
+function fillAllUnsubmittedDemo() {
+  state.sites.forEach(s => {
+    if (s.status === "unsubmitted") {
+      s.items = { SKU_P1: 45, SKU01: 6, SKU05: 2, SKU09: 8, SKU11: 45, SKU17: 4 };
+      s.status = "approved";
+      s.time = "17:45";
+    }
+    if (s.status === "pending") s.status = "approved";
+  });
+  renderAll();
+  showToast("✅ 已模拟全部未报食堂完成报单并一键审结清零！");
+}
+
+function openSiteOrderModal(siteId) {
+  const s = getSite(siteId);
+  const entries = Object.entries(s.items).filter(([,q]) => q > 0);
+  document.getElementById("modal-title").textContent = `${s.name} · 明日采购单明细`;
+  document.getElementById("modal-body").innerHTML = `
+    <p style="margin-bottom:10px;color:#475569;">负责人：${s.manager} ｜ 报单时间：${s.time} ｜ 状态：${s.status === 'approved' ? '已审通过' : '待审核'}</p>
+    <table class="data-table">
+      <thead><tr><th>食材名称</th><th>两级分类</th><th>规格</th><th>分配供应商</th><th>下单数量</th><th>月度单价</th><th>小计</th></tr></thead>
+      <tbody>
+        ${entries.map(([skuId, qty]) => {
+          const sku = getSku(skuId);
+          const sup = getSupplier(sku.supplierId);
+          return `<tr>
+            <td><strong>${sku.name}</strong></td>
+            <td>${sku.l1} / ${sku.l2}</td>
+            <td>${sku.spec}</td>
+            <td>${sup.name}</td>
+            <td><strong>${qty} ${sku.unit}</strong></td>
+            <td>¥${formatPrice(sku.priceDec)}</td>
+            <td>¥${(qty * sku.priceDec).toFixed(2)}</td>
+          </tr>`;
+        }).join("")}
+      </tbody>
+    </table>
+  `;
+  document.getElementById("modal-footer").innerHTML = `
+    ${s.status === 'pending' ? `<button class="btn btn-wx" onclick="approveSingleSite('${s.id}');closeModal()">✓ 审核通过此单</button>` : ''}
+    <button class="btn btn-outline" onclick="closeModal()">关闭</button>
+  `;
+  document.getElementById("modal-backdrop").classList.add("open");
+}
+
+function renderWebDispatch(header, content) {
+  const split = computeSupplierSplit(true);
+  header.innerHTML = `
+    <div>
+      <div class="web-page-title">备货与分拣</div>
+      
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-outline" onclick="exportDispatchCsv('${state.dispatchSupplierFilter}')">📥 导出标准 Excel 分拣送货单 (.csv)</button>
+      <button class="btn btn-primary" onclick="openPrintModal('${state.dispatchSupplierFilter === 'ALL' ? 'S01' : state.dispatchSupplierFilter}')">🖨️ 打印司机检货分拣单</button>
+    </div>
+  `;
+
+  const targetSuppliers = state.dispatchSupplierFilter === "ALL"
+    ? state.suppliers
+    : state.suppliers.filter(s => s.id === state.dispatchSupplierFilter);
+
+  content.innerHTML = `
+    
+
+    <div class="panel-card">
+      <div class="panel-toolbar">
+        <div class="filter-group">
+          <button class="btn btn-outline btn-sm ${state.dispatchSupplierFilter==='ALL'?'active':''}" onclick="state.dispatchSupplierFilter='ALL';renderWebAdmin()">全部供应商 (${state.suppliers.length}家)</button>
+          ${state.suppliers.map(s => `
+            <button class="btn btn-outline btn-sm ${state.dispatchSupplierFilter===s.id?'active':''}" onclick="state.dispatchSupplierFilter='${s.id}';renderWebAdmin()">
+              ${s.cat} · ${s.name.slice(0,4)}
+            </button>
+          `).join("")}
+        </div>
+        <div class="filter-group">
+          <button class="btn btn-outline btn-sm ${state.dispatchViewType==='bySite'?'active':''}" onclick="state.dispatchViewType='bySite';renderWebAdmin()">按项目点拆分明细</button>
+          <button class="btn btn-outline btn-sm ${state.dispatchViewType==='summary'?'active':''}" onclick="state.dispatchViewType='summary';renderWebAdmin()">按单品备货汇总</button>
+        </div>
+      </div>
+
+      <div style="padding:14px;display:flex;flex-direction:column;gap:14px;">
+        ${targetSuppliers.map(sup => {
+          const b = split[sup.id];
+          const skuTotals = Object.values(b.skuTotals);
+          return `
+            <div style="border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;">
+              <div style="background:#f1f5f9;padding:9px 14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <div>
+                  <strong style="font-size:13.5px;color:#0f172a;">🚚 ${sup.name}</strong>
+                  <span class="tag tag-blue" style="margin-left:6px;">主营：${sup.cat}</span>
+                  <span class="tag ${state.supplierAccepted[sup.id]?'tag-green':'tag-amber'}" style="margin-left:4px;">
+                    ${state.supplierAccepted[sup.id] ? '小程序已接单' : '待确认/可线下发单'}
+                  </span>
+                  <span style="font-size:11.5px;color:#64748b;margin-left:8px;">${sup.contact} ｜ ${sup.mode}</span>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button class="btn btn-sm btn-outline" onclick="switchMpRole('supplier');state.currentSupplierId='${sup.id}';renderAll();showToast('左侧小程序已切至【${sup.name}】看单视角')">📱 在小程序查看此单</button>
+                  <button class="btn btn-sm btn-primary" onclick="openPrintModal('${sup.id}')">🖨️ 打印该供方司机送货单</button>
+                </div>
+              </div>
+
+              <div class="table-wrap">
+                ${state.dispatchViewType === "summary" ? `
+                  <table class="data-table">
+                    <thead><tr><th>商品编码</th><th>食材名称</th><th>规格</th><th>备货汇总总量</th><th>涉及配送食堂明细</th><th>当月单价</th><th>预计货款</th></tr></thead>
+                    <tbody>
+                      ${skuTotals.map(it => `
+                        <tr>
+                          <td>${it.sku.id}</td>
+                          <td><strong>${it.sku.name}</strong></td>
+                          <td>${it.sku.spec}</td>
+                          <td><strong style="color:#059669;font-size:14px;">${it.totalQty} ${it.sku.unit}</strong></td>
+                          <td style="font-size:11.5px;color:#334155;">${it.sites.map(x => `${x.siteName}(<b>${x.qty}${it.sku.unit}</b>)`).join("、")}</td>
+                          <td>¥${formatPrice(it.sku.priceDec)}</td>
+                          <td>¥${(it.totalQty * it.sku.priceDec).toFixed(2)}</td>
+                        </tr>
+                      `).join("")}
+                    </tbody>
+                  </table>
+                ` : `
+                  <table class="data-table">
+                    <thead><tr><th>配送项目点（食堂）</th><th>食材名称</th><th>规格</th><th>分拣应送数量</th><th>订单状态</th><th>食安检测报告</th></tr></thead>
+                    <tbody>
+                      ${b.siteBreakdown.map(row => `
+                        <tr>
+                          <td><strong>${row.siteName}</strong> ${row.isLate ? '<span class="tag tag-amber">补单</span>' : ''}</td>
+                          <td>${row.sku.name}</td>
+                          <td>${row.sku.spec}</td>
+                          <td><strong style="color:#1d4ed8;">${row.qty} ${row.sku.unit}</strong></td>
+                          <td>${row.siteStatus === 'approved' ? '<span class="tag tag-green">总部已审</span>' : '<span class="tag tag-amber">待总部确认</span>'}</td>
+                          <td>
+                            ${!row.sku.needCert ? '<span class="tag tag-gray">选传</span>' :
+                              state.uploadedCerts[row.sku.id]
+                                ? `<button class="btn btn-sm btn-outline" style="color:#047857;border-color:#6ee7b7;" onclick="openCertModal('${row.sku.id}','${row.siteName}')">✓ 已附电子证照</button>`
+                                : `<span class="tag tag-red">待供方上传</span>`}
+                          </td>
+                        </tr>
+                      `).join("")}
+                    </tbody>
+                  </table>
+                `}
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    </div>
+  `;
+}
+
+function openPrintModal(supplierId) {
+  const sup = getSupplier(supplierId);
+  const b = computeSupplierSplit(true)[supplierId];
+  const skuTotals = Object.values(b.skuTotals);
+
+  document.getElementById("modal-title").textContent = `打印预览 · 司机检货与分项目点送货单（${sup.name}）`;
+  document.getElementById("modal-body").innerHTML = `
+    <div class="print-sheet">
+      <h2>自营食材供应链 · 供应商备货及分项目点检货送货单</h2>
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin:8px 0;border-bottom:1px dashed #666;padding-bottom:6px;">
+        <span><strong>供货单位：</strong>${sup.name}（${sup.cat}）</span>
+        <span><strong>配送日期：</strong>2030-01-02（明日早配）</span>
+        <span><strong>单据号：</strong>PS-20300102-${sup.id}</span>
+      </div>
+
+      <div style="font-weight:700;margin-top:6px;font-size:12.5px;">一、仓库备货总量汇总（供仓库整备出库）</div>
+      <table>
+        <thead><tr><th>序号</th><th>食材名称</th><th>规格</th><th>备货合计总量</th><th>仓库备货勾选</th></tr></thead>
+        <tbody>
+          ${skuTotals.map((it, idx) => `
+            <tr>
+              <td>${idx + 1}</td>
+              <td><strong>${it.sku.name}</strong></td>
+              <td>${it.sku.spec}</td>
+              <td><strong>${it.totalQty} ${it.sku.unit}</strong></td>
+              <td>□ 已齐备</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+
+      <div style="font-weight:700;margin-top:14px;font-size:12.5px;">二、按项目点（食堂）分拣送货明细（供司机装车检货与现场签收）</div>
+      <table>
+        <thead><tr><th>项目点（送达食堂）</th><th>食材名称</th><th>规格</th><th>应送数量</th><th>现场过秤实收</th><th>司机检货</th><th>食堂收货签字</th></tr></thead>
+        <tbody>
+          ${b.siteBreakdown.map(r => `
+            <tr>
+              <td>${r.siteName}</td>
+              <td>${r.sku.name}</td>
+              <td>${r.sku.spec}</td>
+              <td><strong>${r.qty} ${r.sku.unit}</strong></td>
+              <td>_________</td>
+              <td>□ 已核</td>
+              <td>_________</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+
+      <div style="display:flex;justify-content:space-between;margin-top:16px;font-size:12px;">
+        <span>分拣单</span>
+        <span>配送司机签名：______________</span>
+        <span>随货材料按批次核对</span>
+      </div>
+    </div>
+  `;
+  document.getElementById("modal-footer").innerHTML = `
+    <button class="btn btn-outline" onclick="exportDispatchCsv('${sup.id}')">📥 下载该供方 Excel (.csv)</button>
+    <button class="btn btn-primary" onclick="window.print()">🖨️ 立即调用打印机打印</button>
+    <button class="btn btn-outline" onclick="closeModal()">关闭</button>
+  `;
+  document.getElementById("modal-backdrop").classList.add("open");
+}
+
+function exportDispatchCsv(filterId) {
+  const split = computeSupplierSplit(true);
+  const rows = [["配送日期", "供应商名称", "主营品类", "配送项目点", "食材编码", "食材名称", "规格", "数量", "单位", "当月单价(元)", "小计金额(元)", "电子证照状态"]];
+  Object.values(split).forEach(b => {
+    if (filterId !== "ALL" && b.supplier.id !== filterId) return;
+    b.siteBreakdown.forEach(r => {
+      const certSt = !r.sku.needCert ? "免传" : (state.uploadedCerts[r.sku.id] ? "已上传电子证照" : "待补传");
+      rows.push(["2030-01-02", b.supplier.name, b.supplier.cat, r.siteName, r.sku.id, r.sku.name, r.sku.spec, r.qty, r.sku.unit, r.sku.priceDec.toFixed(2), r.subTotal.toFixed(2), certSt]);
+    });
+  });
+  downloadCsv(rows, `自营供应链_分项目点送货拆单表_20300102.csv`);
+  showToast("📥 已导出标准 Excel 可编辑分拣送货表 (.csv)");
+}
+
+function renderWebPricing(header, content) {
+  const hikes = state.skus.filter(s => s.priceJanDraft > s.priceDec);
+  const drops = state.skus.filter(s => s.priceJanDraft < s.priceDec);
+  const unlockedHikes = hikes.filter(s => !s.priceJanLocked);
+
+  header.innerHTML = `
+    <div>
+      <div class="web-page-title">月度报价</div>
+      
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-outline" onclick="simulateImportNewQuote()">载入豆腐最新报价</button>
+      <button class="btn btn-wx" onclick="lockAllQuotes()">✓ 批量确认锁定全部无异议报价</button>
+    </div>
+  `;
+
+  const displaySkus = [...state.skus]
+    .filter(s => state.pricingOnlyHike ? s.priceJanDraft > s.priceDec : true)
+    .sort((a, b) => ((b.priceJanDraft - b.priceDec) / b.priceDec) - ((a.priceJanDraft - a.priceDec) / a.priceDec));
+
+  content.innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">当前执行价格周期</div><div class="kpi-val">示例第1月</div><div class="kpi-sub">展示本期报价与下期议价的区别</div></div>
+      <div class="kpi-card"><div class="kpi-label">下月申报环比上涨（标红预警）</div><div class="kpi-val" style="color:#dc2626">${hikes.length} 项</div><div class="kpi-sub">其中 ${unlockedHikes.length} 项待人工议价确认</div></div>
+      <div class="kpi-card"><div class="kpi-label">下月申报环比下调（标绿提示）</div><div class="kpi-val" style="color:#059669">${drops.length} 项</div><div class="kpi-sub">大豆油、菜心等季节性回落</div></div>
+      <div class="kpi-card"><div class="kpi-label">价格持平品项</div><div class="kpi-val">${state.skus.length - hikes.length - drops.length} 项</div><div class="kpi-sub">可直接延续锁价</div></div>
+    </div>
+
+    ${unlockedHikes.length > 0 ? `
+      <div class="alert-bar danger">
+        <div>
+          <strong>🚨 月度涨价预警提醒：</strong> 检测到 示例第2月新报价格中有 <strong>${unlockedHikes.length} 个品项较12月上涨且尚未议价锁定</strong>。请采购负责人线下洽谈议价后修改确认单价！
+        </div>
+      </div>
+    ` : `
+      <div class="alert-bar success"><strong>✅ 示例第2月全部供应商月度报价均已议价确认锁定！</strong></div>
+    `}
+
+    <div class="panel-card">
+      <div class="panel-toolbar">
+        <div class="filter-group">
+          <button class="btn btn-outline btn-sm ${!state.pricingOnlyHike?'active':''}" onclick="state.pricingOnlyHike=false;renderWebAdmin()">全部报价对比 (${state.skus.length})</button>
+          <button class="btn btn-outline btn-sm ${state.pricingOnlyHike?'active':''}" onclick="state.pricingOnlyHike=true;renderWebAdmin()">🔥 仅看本月涨价待议品项 (${hikes.length})</button>
+        </div>
+        <span style="font-size:12px;color:#64748b;">报价单位须与商品规格一致</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>食材名称</th><th>规格/单位</th><th>所属供应商</th><th>12月生效价</th><th>1月新申报价</th><th>环比涨跌对比</th><th>锁价状态</th><th>人工议价与审核</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${displaySkus.map(s => {
+              const sup = getSupplier(s.supplierId);
+              const diff = s.priceJanDraft - s.priceDec;
+              const pct = ((diff / s.priceDec) * 100).toFixed(1);
+              let diffHtml = `<span class="tag tag-gray">持平 0.0%</span>`;
+              if (diff > 0.001) diffHtml = `<span class="tag tag-red">↑ 涨 ¥${diff.toFixed(2)} (+${pct}%)</span>`;
+              else if (diff < -0.001) diffHtml = `<span class="tag tag-green">↓ 降 ¥${Math.abs(diff).toFixed(2)} (${pct}%)</span>`;
+
+              return `
+                <tr class="${diff > 0 && !s.priceJanLocked ? 'row-hike' : ''}">
+                  <td><strong>${s.name}</strong></td>
+                  <td>${s.spec}</td>
+                  <td>${sup.name}</td>
+                  <td>¥${formatPrice(s.priceDec)} / ${s.unit}</td>
+                  <td><strong style="color:${diff>0?'#dc2626':diff<0?'#059669':'#0f172a'}">¥${formatPrice(s.priceJanDraft)} / ${s.unit}</strong></td>
+                  <td>${diffHtml}</td>
+                  <td>${s.priceJanLocked ? '<span class="tag tag-green">✓ 已审核锁价</span>' : '<span class="tag tag-red">● 涨价待议价</span>'}</td>
+                  <td>
+                    <div style="display:flex;gap:6px;">
+                      <button class="btn btn-sm btn-outline" onclick="openNegotiateModal('${s.id}')">💬 议价改价</button>
+                      ${!s.priceJanLocked ? `<button class="btn btn-sm btn-wx" onclick="confirmSinglePrice('${s.id}')">确认生效</button>` : ''}
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function openNegotiateModal(skuId) {
+  const s = getSku(skuId);
+  const sup = getSupplier(s.supplierId);
+  document.getElementById("modal-title").textContent = `人工议价录入 · ${s.name}`;
+  document.getElementById("modal-body").innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div style="background:#f8fafc;padding:12px;border-radius:8px;">
+        <div>供应商：<strong>${sup.name}</strong>（${sup.contact}）</div>
+        <div style="margin-top:4px;">12月原基准价：<strong>¥${formatPrice(s.priceDec)} / ${s.unit}</strong> ｜ 供应商本次申报价：<strong style="color:#dc2626">¥${formatPrice(s.priceJanDraft)} / ${s.unit}</strong></div>
+      </div>
+      <label style="font-weight:700;">请输入线下人工沟通议定后的 1月最终月度锁价（元/${s.unit}）：</label>
+      <input id="neg-price-input" type="number" step="0.1" value="${(s.priceDec + (s.priceJanDraft - s.priceDec)*0.3).toFixed(1)}"
+             style="padding:9px 12px;font-size:15px;font-weight:700;border:1px solid #94a3b8;border-radius:6px;width:220px;" />
+    </div>
+  `;
+  document.getElementById("modal-footer").innerHTML = `
+    <button class="btn btn-wx" onclick="saveNegotiatedPrice('${s.id}')">✓ 保存议定价格并锁价生效</button>
+    <button class="btn btn-outline" onclick="closeModal()">取消</button>
+  `;
+  document.getElementById("modal-backdrop").classList.add("open");
+}
+
+function saveNegotiatedPrice(skuId) {
+  const val = Number(document.getElementById("neg-price-input").value);
+  if (!val || val <= 0) return;
+  const s = getSku(skuId);
+  s.priceJanDraft = val;
+  s.priceJanLocked = true;
+  closeModal();
+  renderAll();
+  showToast(`✓ 【${s.name}】议价完成，下期执行单价已锁定为 ¥${formatPrice(val)}/${s.unit}`);
+}
+
+function confirmSinglePrice(skuId) {
+  const s = getSku(skuId);
+  s.priceJanLocked = true;
+  renderAll();
+  showToast(`✓ 已确认【${s.name}】下月报价生效`);
+}
+
+function lockAllQuotes() {
+  state.skus.forEach(s => { s.priceJanLocked = true; });
+  renderAll();
+  showToast("✓ 已批量审核锁定全部月度报价单");
+}
+
+function simulateImportNewQuote() {
+  const target = getSku("SKU17");
+  target.priceJanDraft = +(target.priceDec * 1.12).toFixed(2);
+  target.priceJanLocked = false;
+  renderAll();
+  showToast("已载入示例月报价，涨价项目已标记。");
+}
+
+function renderWebFoodSafety(header, content, missingCerts) {
+  const split = computeSupplierSplit(true);
+  const allRows = [];
+  Object.values(split).forEach(b => {
+    Object.values(b.skuTotals).forEach(it => {
+      if (!it.sku.needCert) return;
+      allRows.push({ sku: it.sku, supplier: b.supplier, totalQty: it.totalQty, sites: it.sites, cert: state.uploadedCerts[it.sku.id] || null });
+    });
+  });
+
+  const filtered = allRows.filter(r => {
+    if (state.certFilter === "missing") return !r.cert;
+    if (state.certFilter === "uploaded") return !!r.cert;
+    return true;
+  });
+
+  header.innerHTML = `
+    <div>
+      <div class="web-page-title">食安证照</div>
+      
+    </div>
+    <button class="btn btn-outline" onclick="exportCertLedgerCsv()">📦 导出近1年食安迎检台账索引 (.csv)</button>
+  `;
+
+  content.innerHTML = `
+    <div class="alert-bar ${missingCerts.length > 0 ? 'danger' : 'success'}">
+      <div>
+        ${missingCerts.length > 0
+          ? `<strong>⚠️ 待补传证照提醒：</strong> 今日订单涉及的必传证照食材中，尚有 <strong>${missingCerts.length} 项未上传检测报告</strong>（如：${missingCerts.map(m=>m.sku.name).join("、")}）。请对应供应商补传。`
+          : '<strong>✅ 今日全部必传证照食材均已齐套上传电子检测报告！</strong>'}
+      </div>
+      ${missingCerts.length > 0 ? `<button class="btn btn-sm btn-wx" onclick="switchMpRole('supplier');state.mpTab='certs';state.currentSupplierId='${missingCerts[0].supplier.id}';renderAll()">📱 去左侧供应商端上传报告</button>` : ''}
+    </div>
+
+    <div class="panel-card">
+      <div class="panel-toolbar">
+        <div class="filter-group">
+          <button class="btn btn-outline btn-sm ${state.certFilter==='all'?'active':''}" onclick="state.certFilter='all';renderWebAdmin()">今日必传证照品项 (${allRows.length})</button>
+          <button class="btn btn-outline btn-sm ${state.certFilter==='missing'?'active':''}" onclick="state.certFilter='missing';renderWebAdmin()">待补传标红 (${missingCerts.length})</button>
+          <button class="btn btn-outline btn-sm ${state.certFilter==='uploaded'?'active':''}" onclick="state.certFilter='uploaded';renderWebAdmin()">已上传归档 (${allRows.length - missingCerts.length})</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>食材名称</th><th>供货商</th><th>涉及配送食堂</th><th>证照状态</th><th>证照编号 / 上传方式</th><th>留存期限</th><th>操作</th></tr>
+          </thead>
+          <tbody>
+            ${filtered.map(r => `
+              <tr class="${!r.cert ? 'row-hike' : ''}">
+                <td><strong>${r.sku.name}</strong><div style="font-size:11px;color:#64748b;">今日共 ${r.totalQty}${r.sku.unit}</div></td>
+                <td>${r.supplier.name}</td>
+                <td style="font-size:11.5px;">${r.sites.map(x=>x.siteName).join("、")}</td>
+                <td>${r.cert ? '<span class="tag tag-green">✓ 已传电子证照</span>' : '<span class="tag tag-red">● 未上传待追索</span>'}</td>
+                <td>${r.cert ? `<strong>${r.cert.certNo}</strong><div style="font-size:11px;color:#64748b;">${r.cert.method}</div>` : '-'}</td>
+                <td style="font-size:11.5px;color:#475569;">${r.cert ? '仅本页演示，不存档' : '-'}</td>
+                <td>
+                  ${r.cert
+                    ? `<button class="btn btn-sm btn-primary" onclick="openCertModal('${r.sku.id}', '总部管理后台电脑端')">🔍 电脑端查阅原图</button>`
+                    : `<div style="display:flex;gap:5px;">
+                        <button class="btn btn-sm btn-amber" onclick="showToast('📲 已模拟给【${r.supplier.name}】的证照提醒（未发送）')">催交报告</button>
+                        <button class="btn btn-sm btn-outline" onclick="uploadCertSimulated('${r.sku.id}', '总部后台代传归档')">代传归档</button>
+                      </div>`}
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function openCertModal(skuId, viewerLabel) {
+  const sku = getSku(skuId);
+  const cert = state.uploadedCerts[skuId];
+  if (!cert) return;
+  const sup = getSupplier(sku.supplierId);
+
+  document.getElementById("modal-title").textContent = `电子食安证照原图调阅（当前查看端：${viewerLabel}）`;
+  document.getElementById("modal-body").innerHTML = `
+    <div class="cert-paper">
+      <div class="cert-title">食品安全溯源电子凭证 · 检疫/检测合格报告</div>
+      <div class="cert-sub">凭证编号：${cert.certNo} ｜ 系统免纸质随单绑定归档件</div>
+      <table class="data-table" style="border:1px solid #cbd5e1;background:#fff;">
+        <tbody>
+          <tr><th style="width:130px;">报告名称</th><td><strong>${cert.title}</strong></td></tr>
+          <tr><th>对应采购食材</th><td>${sku.name}（规格：${sku.spec}）</td></tr>
+          <tr><th>供货商名称</th><td>${sup.name}（${sup.contact}）</td></tr>
+          <tr><th>生产/屠宰批次号</th><td>${cert.batchNo}</td></tr>
+          <tr><th>签发/检测机构</th><td>${cert.issuer}</td></tr>
+          <tr><th>关键检验项目结论</th><td><strong style="color:#047857;">✓ 感官指标合格 ｜ ✓ 兽药/农残及瘦肉精快检阴性 ｜ ✓ 微生物指标符合国家标准</strong></td></tr>
+          <tr><th>上传时间与方式</th><td>${cert.uploadTime}（${cert.method}）</td></tr>
+          <tr><th>法规迎检留存期</th><td>${cert.archiveLimit}</td></tr>
+        </tbody>
+      </table>
+      <div class="cert-stamp">检验检疫<br/>合格专用章<br/>电子核验</div>
+    </div>
+  `;
+  document.getElementById("modal-footer").innerHTML = `
+    <button class="btn btn-primary" onclick="window.print()">🖨️ 现场迎检打印此证</button>
+    <button class="btn btn-outline" onclick="closeModal()">关闭</button>
+  `;
+  document.getElementById("modal-backdrop").classList.add("open");
+}
+
+function exportCertLedgerCsv() {
+  const rows = [["归档日期", "食材编码", "食材名称", "供应商", "证照编号", "批次号", "签发机构", "上传方式", "归档到期日"]];
+  Object.entries(state.uploadedCerts).forEach(([skuId, cert]) => {
+    const sku = getSku(skuId);
+    const sup = getSupplier(sku.supplierId);
+    rows.push(["2030-01-01", skuId, sku.name, sup.name, cert.certNo, cert.batchNo, cert.issuer, cert.method, "2031-01-02"]);
+  });
+  downloadCsv(rows, "食安电子证照一年期迎检归档台账_203001.csv");
+  showToast("📦 已导出食安电子证照迎检索引表 (.csv)");
+}
+
+function renderWebMaster(header, content) {
+  header.innerHTML = `
+    <div>
+      <div class="web-page-title">商品与供货关系</div>
+      
+    </div>
+  `;
+
+  content.innerHTML = `
+    <div class="panel-card" style="padding:14px;">
+      <div style="font-weight:700;font-size:14px;margin-bottom:10px;color:#0f172a;">下单设置</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div style="border:1px solid #e2e8f0;border-radius:8px;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-weight:700;">食堂下单显示单价</div>
+            <div style="font-size:11.5px;color:#64748b;">关闭后仅显示数量</div>
+          </div>
+          <button class="btn ${state.config.showPriceToCanteen ? 'btn-wx' : 'btn-outline'}"
+                  onclick="state.config.showPriceToCanteen=!state.config.showPriceToCanteen;switchMpRole('canteen');renderAll();showToast('已切换食堂端价格显示开关！')">
+            ${state.config.showPriceToCanteen ? '当前：显示单价' : '当前：隐藏单价'}
+          </button>
+        </div>
+
+        <div style="border:1px solid #e2e8f0;border-radius:8px;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-weight:700;">截单后补单</div>
+            <div style="font-size:11.5px;color:#64748b;">超时提交的订单进入待审列表</div>
+          </div>
+          <button class="btn ${state.config.simulateAfterCutoff ? 'btn-amber' : 'btn-outline'}"
+                  onclick="state.config.simulateAfterCutoff=!state.config.simulateAfterCutoff;switchMpRole('canteen');renderAll();showToast('已切换18:00截单后超时补单状态！')">
+            ${state.config.simulateAfterCutoff ? '当前：18:00后补单态' : '当前：18:00前正常态'}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <div class="panel-toolbar">
+        <strong>🗂️ 商品供货清单</strong>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>SKU编码</th><th>食材名称</th><th>一级分类 / 二级细类</th><th>规格</th><th>自动分配默认供应商</th><th>必传检测报告</th></tr></thead>
+          <tbody>
+            ${state.skus.map(s => `
+              <tr>
+                <td>${s.id}</td>
+                <td><strong>${s.name}</strong></td>
+                <td><span class="tag tag-blue">${s.l1} · ${s.l2}</span></td>
+                <td>${s.spec}</td>
+                <td>
+                  <select style="padding:3px 6px;border:1px solid #cbd5e1;border-radius:5px;font-size:12px;"
+                          onchange="changeSkuSupplier('${s.id}', this.value)">
+                    ${state.suppliers.map(sup => `<option value="${sup.id}" ${sup.id===s.supplierId?'selected':''}>${sup.name}</option>`).join("")}
+                  </select>
+                </td>
+                <td>
+                  <input type="checkbox" ${s.needCert?'checked':''} onchange="sNeedCertToggle('${s.id}', this.checked)" />
+                  <span style="font-size:11.5px;">${s.needCert ? '必传证照' : '选传'}</span>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function changeSkuSupplier(skuId, newSupId) {
+  const s = getSku(skuId);
+  s.supplierId = newSupId;
+  renderAll();
+  showToast(`已调整【${s.name}】默认分配供应商为【${getSupplier(newSupId).name}】`);
+}
+
+function sNeedCertToggle(skuId, checked) {
+  const s = getSku(skuId);
+  s.needCert = checked;
+  renderAll();
+  showToast(`已更新【${s.name}】必传证照要求`);
+}
+
+function renderWebFinance(header, content) {
+  const split = computeSupplierSplit(true);
+  const allRows = [];
+  let grandTotal = 0;
+  Object.values(split).forEach(b => {
+    b.siteBreakdown.forEach(r => {
+      const lineAmt = r.actualQty * r.sku.priceDec;
+      grandTotal += lineAmt;
+      allRows.push({ ...r, supplier: b.supplier, lineAmt });
+    });
+  });
+
+  header.innerHTML = `
+    <div>
+      <div class="web-page-title">采购对账</div>
+      
+    </div>
+    <button class="btn btn-primary" onclick="exportFinanceCsv()">📥 一键导出财务对账汇总及明细表 (.csv)</button>
+  `;
+
+  content.innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">本批次应付供应商总额</div><div class="kpi-val" style="color:#1d4ed8">¥${grandTotal.toFixed(2)}</div><div class="kpi-sub">按当月生效锁价 × 实收结算量核算</div></div>
+      <div class="kpi-card"><div class="kpi-label">涉及结算供应商</div><div class="kpi-val">${state.suppliers.length} 家</div><div class="kpi-sub">按月结周期汇总应付账款</div></div>
+      <div class="kpi-card"><div class="kpi-label">涉及成本归集项目点</div><div class="kpi-val">${state.sites.filter(s=>Object.keys(s.items).length>0).length} 个</div><div class="kpi-sub">独立核算各食堂食材投料成本</div></div>
+      <div class="kpi-card"><div class="kpi-label">结算依据</div><div class="kpi-val" style="font-size:15px;color:#059669">实收数量</div><div class="kpi-sub">按月度单价核算</div></div>
+    </div>
+
+    <div class="panel-card">
+      <div class="panel-toolbar">
+        <strong>🧾 采购结算明细</strong>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>项目点（食堂）</th><th>供应商</th><th>食材名称</th><th>下单数量</th><th>过秤实收结算量</th><th>当月锁价</th><th>结算小计</th></tr>
+          </thead>
+          <tbody>
+            ${allRows.slice(0, 24).map(r => {
+              const diff = r.actualQty !== r.qty;
+              return `
+                <tr>
+                  <td><strong>${r.siteName}</strong></td>
+                  <td>${r.supplier.name}</td>
+                  <td>${r.sku.name}</td>
+                  <td>${r.qty} ${r.sku.unit}</td>
+                  <td>
+                    <input type="number" step="0.5" value="${r.actualQty}"
+                           style="width:74px;padding:3px 6px;border:1px solid ${diff?'#f59e0b':'#cbd5e1'};border-radius:4px;font-weight:700;"
+                           onchange="updateActualWeight('${r.siteId}', '${r.sku.id}', this.value)" />
+                    ${r.sku.unit} ${diff ? '<span class="tag tag-amber">过秤修正</span>' : ''}
+                  </td>
+                  <td>¥${formatPrice(r.sku.priceDec)}</td>
+                  <td><strong>¥${r.lineAmt.toFixed(2)}</strong></td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function updateActualWeight(siteId, skuId, val) {
+  const n = Math.max(0, Number(val) || 0);
+  state.actualQtyAdjustments[`${siteId}__${skuId}`] = n;
+  renderWebAdmin();
+  showToast("已记录过秤实收结算数量修正并自动重算对账金额");
+}
+
+function exportFinanceCsv() {
+  const split = computeSupplierSplit(true);
+  const rows = [["结算日期", "项目点(食堂)", "食堂类型", "供应商", "品类", "食材名称", "规格", "原下单量", "过秤实收结算量", "单位", "月度锁价(元)", "应付结算金额(元)"]];
+  Object.values(split).forEach(b => {
+    b.siteBreakdown.forEach(r => {
+      const actual = r.actualQty;
+      rows.push(["2030-01-02", r.siteName, r.siteType, b.supplier.name, b.supplier.cat, r.sku.name, r.sku.spec, r.qty, actual, r.sku.unit, r.sku.priceDec.toFixed(2), (actual * r.sku.priceDec).toFixed(2)]);
+    });
+  });
+  downloadCsv(rows, "自营供应链_财务月度采购对账明细表_203001.csv");
+  showToast("📥 已导出财务月度采购对账明细表 (.csv)");
+}
+
+function downloadCsv(rows, filename) {
+  const csvContent = "\uFEFF" + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function closeModal() {
+  document.getElementById("modal-backdrop").classList.remove("open");
+}
+
+function renderAll() {
+
+  renderMiniProgram();
+  renderWebAdmin();
+}
+
+renderAll();
+</script>
+</body>
+</html>
